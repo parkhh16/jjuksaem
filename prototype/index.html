@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쭉쌤 프로토타입</title>
+<meta name="claude:search" content="스트레칭 앱 쭉쌤의 동작하는 프로토타입. 채팅으로 말하거나 하얀 캐릭터를 앞·옆·뒤로 돌려가며 아픈 범위를 칠하면, 확인 동작에서 같이 당기는 곳으로 원인 근육을 추정하고 구령과 음성, 강도 안내가 있는 맞춤 스트레칭을 진행한다. 파란 무대 위 캐릭터와 메신저형 채팅 화면.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--blue:light-dark(#2b5cff,#1f3fae);--bg:light-dark(#ffffff,#121319);--ink:light-dark(#16182a,#eceef6);--soft:light-dark(#eef2ff,#1d2030);--line:light-dark(#dfe4f3,#2b2f42);--muted:light-dark(#5b6078,#a3a8bf);--hot:#ff3b5c;--gold:#ffb800;--mint:#29d39a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;max-width:1240px;margin:0 auto}
+@media(min-width:860px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}}
+.stage{position:relative;background:var(--blue);color:#fff;display:flex;flex-direction:column;height:52dvh;overflow:hidden}
+@media(min-width:860px){.stage{height:auto}}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 0;gap:10px}
+.brand{font-family:Jua,sans-serif;font-size:30px;line-height:1.05;margin:0}
+.tag{font-size:13px;opacity:.85;margin:2px 0 0}
+.pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 12px;min-height:40px;font-size:14px;white-space:nowrap}
+.pill[aria-pressed=true]{background:#fff;color:var(--blue);font-weight:700}
+.turn{display:flex;align-items:center;gap:4px}
+.turn .pill{width:44px;padding:0;font-size:20px}
+.turn span{font-size:14px;min-width:4.2em;text-align:center}
+.figure{flex:1;min-height:0;position:relative}
+#char{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .16s ease-in}
+#char.squash{transform:scaleX(0)}
+.tools{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px 8px}
+.hint{position:absolute;left:50%;top:4px;transform:translateX(-50%);font-size:13px;background:rgba(0,0,0,.28);padding:4px 12px;border-radius:999px;white-space:nowrap;pointer-events:none;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.hint:empty{display:none}
+</style>
+<div class="app">
+<section class="stage" aria-label="캐릭터">
+  <div class="top">
+    <div><h1 class="brand">쭉쌤</h1><p class="tag">어디가 아파? 쭉쌤한테 말해봐</p></div>
+    <div class="turn"><button class="pill" id="rotL" type="button" aria-label="왼쪽으로 돌리기">↺</button><span id="vname">앞모습</span><button class="pill" id="rotR" type="button" aria-label="오른쪽으로 돌리기">↻</button></div>
+  </div>
+  <div class="figure">
+<style>
+#char *{transform-box:view-box}
+.b{fill:#fff;stroke:#c9d3f5;stroke-width:1.6}
+.bk{fill:#eef1fb;stroke:#c9d3f5;stroke-width:1.6}
+#head{transform-origin:100px 94px}
+#upper{transform-origin:100px 180px}
+#armA{transform-origin:70px 106px;--d:1}#armB{transform-origin:130px 106px;--d:-1}
+#handA{transform-origin:64px 172px;--d:1}#handB{transform-origin:136px 172px;--d:-1}
+#legA{transform-origin:86px 178px;--d:1}#legB{transform-origin:114px 178px;--d:-1}
+#footA{transform-origin:86px 274px;--d:1}#footB{transform-origin:114px 274px;--d:-1}
+#legs,#all{transform-origin:100px 284px}
+.eyes{transform-origin:100px 50px;animation:blink 5s infinite}
+@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+#char[data-view=back] #face{display:none}
+#char[data-view=front] #spine{display:none}
+#char[data-view=left] #all,#char[data-view=right] #all{display:none}
+#char[data-view=front] #side,#char[data-view=back] #side{display:none}
+#char[data-anim=idle] #upper{animation:breath 4s ease-in-out infinite}
+@keyframes breath{50%{transform:scaleY(1.012)}}
+#char[data-anim=tiltAway] #head{animation:tilt 3.2s ease-in-out infinite}
+@keyframes tilt{0%,15%,85%,100%{transform:none}40%,60%{transform:rotate(calc(var(--s)*20deg))}}
+#char[data-anim=lookDown] #head{animation:lookd 3.2s ease-in-out infinite}
+@keyframes lookd{0%,15%,85%,100%{transform:none}40%,60%{transform:translateY(5px) rotate(calc(var(--s)*16deg)) scaleY(.92)}}
+#char[data-anim=headDown] #head{animation:hd 3.2s ease-in-out infinite}
+@keyframes hd{0%,15%,85%,100%{transform:none}40%,60%{transform:translateY(7px) scaleY(.88)}}
+#char[data-anim=lookUp] #head{animation:lu 3.2s ease-in-out infinite}
+@keyframes lu{0%,15%,85%,100%{transform:none}40%,60%{transform:translateY(-4px) rotate(calc(var(--s)*12deg)) scaleY(.93)}}
+#char[data-anim=headTurn] #head{animation:turn 3.2s ease-in-out infinite}
+@keyframes turn{0%,100%{transform:none}25%{transform:translateX(-6px) scaleX(.9)}75%{transform:translateX(6px) scaleX(.9)}}
+#char[data-anim=chinTuck] #head{animation:tuck 2.4s ease-in-out infinite}
+@keyframes tuck{50%{transform:translateY(4px) scale(.95)}}
+#char[data-anim=shrug] #armA,#char[data-anim=shrug] #armB{animation:shrug 2.4s ease-in-out infinite}
+@keyframes shrug{50%{transform:translateY(-10px)}}
+#char[data-anim=reachSide][data-vs=a] #armA,#char[data-anim=reachSide][data-vs=b] #armB{animation:raise 3.6s ease-in-out infinite}
+#char[data-anim=reachSide] #upper,#char[data-anim=sideBend] #upper{animation:side 3.6s ease-in-out infinite}
+@keyframes raise{0%,10%,90%,100%{transform:none}40%,60%{transform:rotate(calc(var(--d)*160deg))}}
+@keyframes side{0%,10%,90%,100%{transform:none}40%,60%{transform:rotate(calc(var(--s)*15deg))}}
+#char[data-anim=overhead][data-vs=a] #armA,#char[data-anim=overhead][data-vs=b] #armB{animation:over 3.2s ease-in-out infinite}
+@keyframes over{0%,10%,90%,100%{transform:none}40%,60%{transform:rotate(calc(var(--d)*172deg)) scaleY(.7)}}
+#char[data-anim=extRot][data-vs=a] #armA,#char[data-anim=extRot][data-vs=b] #armB{animation:ext 3.2s ease-in-out infinite}
+@keyframes ext{0%,10%,90%,100%{transform:none}40%,60%{transform:rotate(calc(var(--d)*28deg))}}
+#char[data-anim=crossBody][data-vs=a] #armA,#char[data-anim=crossBody][data-vs=b] #armB{animation:cross 3.2s ease-in-out infinite}
+@keyframes cross{0%,10%,90%,100%{transform:none}40%,60%{transform:rotate(calc(var(--d)*-72deg))}}
+#char[data-anim=behindBack][data-vs=a] #armA,#char[data-anim=behindBack][data-vs=b] #armB{animation:behind 3.2s ease-in-out infinite}
+@keyframes behind{0%,10%,90%,100%{transform:none}40%,60%{transform:rotate(calc(var(--d)*-16deg)) translateY(5px);opacity:.55}}
+#char[data-anim=hug] #armA,#char[data-anim=hug] #armB,#char[data-anim=kneeHug] #armA,#char[data-anim=kneeHug] #armB{animation:hug 3.2s ease-in-out infinite}
+@keyframes hug{0%,10%,90%,100%{transform:none}40%,60%{transform:rotate(calc(var(--d)*-44deg))}}
+#char[data-anim=chestOpen] #armA,#char[data-anim=chestOpen] #armB{animation:open 3.2s ease-in-out infinite}
+@keyframes open{0%,10%,90%,100%{transform:none}40%,60%{transform:rotate(calc(var(--d)*40deg))}}
+#char[data-anim=bendFwd] #upper{animation:bend 3.6s ease-in-out infinite}
+@keyframes bend{0%,10%,90%,100%{transform:none}40%,60%{transform:translateY(16px) scaleY(.72)}}
+#char[data-anim=catCow] #upper{animation:cat 3.6s ease-in-out infinite}
+@keyframes cat{0%,100%{transform:none}25%{transform:translateY(7px) scaleY(.9)}75%{transform:translateY(-3px) scaleY(1.04)}}
+#char[data-anim=kneeHug][data-vs=a] #legA,#char[data-anim=kneeHug][data-vs=b] #legB{animation:knee 3.2s ease-in-out infinite}
+@keyframes knee{0%,10%,90%,100%{transform:none}40%,60%{transform:translateY(-34px) scaleY(.7)}}
+#char[data-anim=legBack][data-vs=a] #legA,#char[data-anim=legBack][data-vs=b] #legB,#char[data-anim=lunge][data-vs=a] #legA,#char[data-anim=lunge][data-vs=b] #legB{animation:legb 3.2s ease-in-out infinite}
+@keyframes legb{0%,10%,90%,100%{transform:none}40%,60%{transform:scaleY(.6)}}
+#char[data-anim=lunge] #upper{animation:sink 3.2s ease-in-out infinite}
+@keyframes sink{0%,10%,90%,100%{transform:none}40%,60%{transform:translateY(12px)}}
+#char[data-anim=legCross][data-vs=a] #legA,#char[data-anim=legCross][data-vs=b] #legB{animation:lc 3.2s ease-in-out infinite}
+@keyframes lc{0%,10%,90%,100%{transform:none}40%,60%{transform:rotate(calc(var(--d)*-14deg))}}
+#char[data-anim=wideStance] #legA,#char[data-anim=wideStance] #legB{animation:wide 3.2s ease-in-out infinite}
+#char[data-anim=wideStance] #upper{animation:sink 3.2s ease-in-out infinite}
+@keyframes wide{0%,10%,90%,100%{transform:none}40%,60%{transform:rotate(calc(var(--d)*13deg))}}
+#char[data-anim=wristFlex][data-vs=a] #handA,#char[data-anim=wristFlex][data-vs=b] #handB{animation:wr 2.6s ease-in-out infinite}
+@keyframes wr{0%,100%{transform:none}25%{transform:rotate(calc(var(--d)*-40deg))}75%{transform:rotate(calc(var(--d)*40deg))}}
+#char[data-anim=ankleRoll][data-vs=a] #footA,#char[data-anim=ankleRoll][data-vs=b] #footB{animation:ank 2.6s ease-in-out infinite}
+@keyframes ank{0%,100%{transform:none}25%{transform:rotate(-28deg)}75%{transform:rotate(28deg)}}
+#char[data-anim=toePoint][data-vs=a] #footA,#char[data-anim=toePoint][data-vs=b] #footB{animation:toe 2.6s ease-in-out infinite}
+@keyframes toe{0%,100%{transform:none}50%{transform:translateY(4px) scaleX(.75) scaleY(1.3)}}
+#char[data-anim=lean] #all{animation:lean 3.2s ease-in-out infinite}
+@keyframes lean{0%,10%,90%,100%{transform:none}40%,60%{transform:skewX(-9deg)}}
+#char:not([data-anim=idle]) #paint1{opacity:.35}
+.p1{fill:var(--hot);opacity:.5}.p2{fill:var(--gold);opacity:.6}.p3{fill:var(--mint);opacity:.55;transform-box:fill-box;transform-origin:center;animation:glow 2s ease-in-out infinite}
+@keyframes glow{50%{opacity:.25}}
+#paint1,#paint2,#paint3{filter:url(#soft)}
+</style>
+<svg id="char" viewBox="0 0 200 300" data-view="front" data-anim="idle" data-vs="a" role="img" aria-label="하얀 캐릭터. 돌려가며 아픈 범위를 손가락으로 칠할 수 있음">
+  <defs>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.2"/></filter>
+    <clipPath id="clipF">
+      <circle cx="100" cy="48" r="34"/><rect x="91" y="76" width="18" height="20"/><rect x="66" y="92" width="68" height="94" rx="30"/>
+      <rect x="56" y="100" width="16" height="74" rx="8"/><circle cx="64" cy="180" r="9"/>
+      <rect x="128" y="100" width="16" height="74" rx="8"/><circle cx="136" cy="180" r="9"/>
+      <rect x="76" y="168" width="20" height="108" rx="10"/><ellipse cx="84" cy="279" rx="14" ry="7"/>
+      <rect x="104" y="168" width="20" height="108" rx="10"/><ellipse cx="116" cy="279" rx="14" ry="7"/>
+    </clipPath>
+    <g id="sideShapes">
+      <circle cx="100" cy="48" r="34"/><rect x="92" y="76" width="16" height="20"/><rect x="80" y="92" width="40" height="96" rx="18"/>
+      <rect x="88" y="168" width="22" height="108" rx="10"/><ellipse cx="106" cy="279" rx="17" ry="7"/>
+      <rect x="92" y="100" width="16" height="74" rx="8"/><circle cx="100" cy="180" r="9"/>
+    </g>
+    <clipPath id="clipR"></clipPath>
+    <clipPath id="clipL"></clipPath>
+  </defs>
+  <g id="all">
+    <ellipse cx="100" cy="288" rx="48" ry="7" fill="rgba(0,0,0,.2)"/>
+    <g id="legs">
+      <g id="legA"><rect class="b" x="76" y="168" width="20" height="108" rx="10"/><ellipse id="footA" class="b" cx="84" cy="279" rx="14" ry="7"/></g>
+      <g id="legB"><rect class="b" x="104" y="168" width="20" height="108" rx="10"/><ellipse id="footB" class="b" cx="116" cy="279" rx="14" ry="7"/></g>
+    </g>
+    <g id="upper">
+      <g id="armA"><rect class="b" x="56" y="100" width="16" height="74" rx="8"/><circle id="handA" class="b" cx="64" cy="180" r="9"/></g>
+      <g id="armB"><rect class="b" x="128" y="100" width="16" height="74" rx="8"/><circle id="handB" class="b" cx="136" cy="180" r="9"/></g>
+      <g id="head">
+        <rect class="b" x="91" y="72" width="18" height="26" rx="6"/>
+        <circle class="b" cx="100" cy="48" r="34"/>
+        <g id="face">
+          <g class="eyes"><ellipse cx="88" cy="50" rx="3.6" ry="4.6" fill="#16182a"/><ellipse cx="112" cy="50" rx="3.6" ry="4.6" fill="#16182a"/></g>
+          <circle cx="80" cy="61" r="5.5" fill="#ffb3c1" opacity=".7"/><circle cx="120" cy="61" r="5.5" fill="#ffb3c1" opacity=".7"/>
+          <path d="M94 62 Q100 68 106 62" stroke="#16182a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </g>
+      </g>
+      <rect class="b" x="66" y="92" width="68" height="94" rx="30"/>
+      <path id="spine" d="M100 100 V176" stroke="#c9d3f5" stroke-width="1.6" stroke-dasharray="3 5" fill="none"/>
+    </g>
+  </g>
+  <g id="side">
+    <ellipse cx="100" cy="288" rx="40" ry="7" fill="rgba(0,0,0,.2)"/>
+    <rect class="bk" x="84" y="168" width="22" height="108" rx="10"/><ellipse class="bk" cx="101" cy="280" rx="16" ry="6"/>
+    <rect class="b" x="88" y="168" width="22" height="108" rx="10"/><ellipse class="b" cx="106" cy="279" rx="17" ry="7"/>
+    <rect class="b" x="92" y="72" width="16" height="26" rx="6"/>
+    <rect class="b" x="80" y="92" width="40" height="96" rx="18"/>
+    <circle class="b" cx="100" cy="48" r="34"/>
+    <g class="eyes"><ellipse cx="121" cy="50" rx="3.2" ry="4.6" fill="#16182a"/></g>
+    <circle cx="124" cy="61" r="5" fill="#ffb3c1" opacity=".7"/>
+    <path d="M127 63 Q130 66 133 62" stroke="#16182a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <rect class="b" x="92" y="100" width="16" height="74" rx="8"/><circle class="b" cx="100" cy="180" r="9"/>
+  </g>
+  <g id="pwrap" clip-path="url(#clipF)"><g id="paint3"></g><g id="paint1"></g><g id="paint2"></g></g>
+</svg>
+    <div class="hint" id="hint"></div>
+  </div>
+  <div class="tools">
+    <button class="pill" id="zIn" type="button" aria-label="확대">＋ 확대</button>
+    <button class="pill" id="zOut" type="button" aria-label="축소">－</button>
+    <button class="pill" id="zReset" type="button">전체</button>
+    <button class="pill" id="undo" type="button">되돌리기</button>
+    <button class="pill" id="clear" type="button">지우기</button>
+  </div>
+</section>
+<style>
+.chat{display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--bg);border-left:1px solid var(--line);min-height:0}
+.log{overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 14px;border-radius:18px;white-space:pre-line}
+.bot{background:var(--soft);border-top-left-radius:6px;align-self:flex-start}
+.me{background:var(--blue);color:#fff;border-top-right-radius:6px;align-self:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start;max-width:100%}
+.chips button{border:1.5px solid var(--blue);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.chips button.main{background:var(--blue);color:#fff}
+.chips.done,.scale.done{display:none}
+.scale{align-self:stretch;display:grid;gap:4px}
+.scale .row{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
+.scale button{min-height:44px;border:0;border-radius:10px;font-weight:700;font-size:15px;color:#16182a;padding:0}
+.scale .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.card{align-self:stretch;border:1.5px solid var(--line);border-radius:18px;padding:14px 16px}
+.card h3{font-family:Jua,sans-serif;font-weight:400;font-size:22px;margin:0 0 8px;line-height:1.15}
+.card ol,.card ul{margin:0;padding-left:22px}.card li{margin:5px 0}
+.card small{color:var(--muted);display:block}
+.card p{margin:4px 0}
+.warn{border-color:var(--hot)}
+.bars{display:grid;gap:7px;margin:8px 0}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.6em;align-items:center;gap:8px;font-size:14px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--blue);opacity:.35}
+.bar.top i{opacity:1}.bar.top{font-weight:700}
+.bar i.hot{background:var(--hot);opacity:1}
+.why{font-size:14px;color:var(--muted)}.why b{color:var(--ink);font-weight:500}
+.dot1,.dot2{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--hot);margin-right:4px}.dot2{background:var(--gold)}
+.lvl{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}.lvl i{width:14px;height:8px;border-radius:4px;background:var(--line)}.lvl i.on{background:var(--mint)}
+form{display:flex;gap:8px;padding:10px 12px 6px;border-top:1px solid var(--line)}
+form input{flex:1;font-size:16px;border:1.5px solid var(--line);border-radius:999px;padding:10px 16px;background:var(--bg);color:var(--ink);min-height:44px}
+form button{border:0;background:var(--blue);color:#fff;border-radius:999px;padding:0 18px;min-height:44px;font-weight:700}
+.note{font-size:12.5px;color:var(--muted);margin:0;padding:0 14px 8px}
+</style>
+<section class="chat" aria-label="채팅">
+  <div class="log" id="log" aria-live="polite"></div>
+  <div>
+    <form id="f"><input id="q" placeholder="예: 오른쪽 겨드랑이 뒤가 땡겨" autocomplete="off" aria-label="아픈 곳 말하기"><button>보내기</button></form>
+    <p class="note">샘플 프로토타입이에요. 키워드와 칠한 위치로 추정하고, 근육 데이터는 일반 해부학 지식으로 만든 샘플이에요. 진단이 아니에요. 저림·마비·다친 뒤 통증은 병원 먼저.</p>
+  </div>
+</section>
+<style>
+.stage.playing .tools{visibility:hidden}
+.stage{transition:height .3s}
+@media(max-width:859px){.stage.playing{height:80dvh}}
+.stage.playing #char{height:calc(100% - 205px)}
+.player{position:absolute;inset:auto 8px 8px 8px;background:rgba(10,16,48,.84);backdrop-filter:blur(6px);border-radius:18px;padding:10px 14px;display:none;gap:3px;z-index:3}
+.player.on{display:grid}
+.player h2{font-family:Jua,sans-serif;font-weight:400;font-size:21px;margin:0;line-height:1.1}
+.player p{margin:0;font-size:13.5px;opacity:.92;line-height:1.4}
+.player .tgt{color:#8ff0cb}
+.cue{font-family:Jua,sans-serif;font-size:19px;color:#fff;line-height:1.25}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.count{font-family:Jua,sans-serif;font-size:30px;line-height:1}
+.dots{display:flex;gap:6px}.dots span{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3)}.dots span.on{background:#fff}
+.pbtn{display:flex;gap:6px}.pbtn .pill{min-height:38px;padding:4px 11px}
+</style>
+</div>
+<div class="player" id="player">
+  <div class="prow"><div class="dots" id="dots"></div><span id="pstep" style="font-size:13px;opacity:.85"></span></div>
+  <h2 id="pname"></h2>
+  <p class="tgt" id="ptgt"></p>
+  <p id="phow"></p>
+  <div class="cue" id="pcue"></div>
+  <div class="prow"><span class="count" id="pcount"></span><div class="pbtn"><button class="pill" id="pvoice" type="button" aria-pressed="true">음성 켜짐</button><button class="pill" id="pskip" type="button">다음</button><button class="pill" id="pstop" type="button">그만</button></div></div>
+</div>
+<script src="kb.js"></script>
+<script>
+{
+const Z=window.ZONES,W=window.WORDS,MV=window.MOVES,MU=window.MUSCLES;
+const $=id=>document.getElementById(id);
+const svg=$('char'),log=$('log'),hint=$('hint'),P=$('player'),stage=document.querySelector('.stage');
+stage.appendChild(P);
+const FLAG=/저려|저림|저리|마비|감각이|힘이 안|넘어졌|다쳤|사고|부었|붓고|열이|가슴이 답답|숨이/;
+const SEC=20;
+let S={},strokes={1:[],2:[]},phase=1;
+
+/* ---------- 방향 ---------- */
+const VIEWS=['front','right','back','left'],VN={front:'앞모습',right:'오른쪽 옆',back:'뒷모습',left:'왼쪽 옆'},VK={front:'f',right:'r',back:'b',left:'l'};
+const view=()=>svg.dataset.view,vkey=()=>VK[view()];
+function setView(v,anim){
+  const go=()=>{svg.dataset.view=v;$('vname').textContent=VN[v];
+    $('pwrap').setAttribute('clip-path','url(#clip'+(v==='right'?'R':v==='left'?'L':'F')+')');
+    $('side').setAttribute('transform',v==='left'?'matrix(-1 0 0 1 200 0)':'');redraw()};
+  if(!anim||matchMedia('(prefers-reduced-motion:reduce)').matches)return go();
+  svg.classList.add('squash');setTimeout(()=>{go();svg.classList.remove('squash')},170);
+}
+function rotate(d){if(svg.dataset.anim!=='idle')setAnim('idle');setView(VIEWS[(VIEWS.indexOf(view())+d+4)%4],true)}
+$('rotL').onclick=()=>rotate(-1);$('rotR').onclick=()=>rotate(1);
+
+/* ---------- 좌표 ---------- */
+function zx(dx,side,v){const sg=side==='L'?1:-1;return v==='f'?100+dx*sg:100-dx*sg}
+const SH_F=[['c',100,48,34],['r',91,72,18,26],['r',66,92,68,94],['r',56,100,16,74],['c',64,180,9],['r',128,100,16,74],['c',136,180,9],['r',76,168,20,108],['e',84,279,14,7],['r',104,168,20,108],['e',116,279,14,7]];
+const SH_S=[['c',100,48,34],['r',92,72,16,26],['r',80,92,40,96],['r',88,168,22,108],['e',106,279,17,7],['r',92,100,16,74],['c',100,180,9]];
+const hit=(s,x,y)=>s[0]==='c'?Math.hypot(x-s[1],y-s[2])<=s[3]:s[0]==='e'?((x-s[1])/s[3])**2+((y-s[2])/s[4])**2<=1:x>=s[1]&&x<=s[1]+s[3]&&y>=s[2]&&y<=s[2]+s[4];
+function inBody(x,y,k){k=k||vkey();if(k==='l')x=200-x;return (k==='f'||k==='b'?SH_F:SH_S).some(s=>hit(s,x,y))}
+
+/* ---------- 확대·이동: 한 손가락 = 칠하기, 두 손가락 = 확대+이동 ---------- */
+let vb={s:1,cx:100,cy:150};
+function applyVB(){
+  vb.s=Math.min(5,Math.max(1,vb.s));
+  const w=200/vb.s,h=300/vb.s;
+  vb.cx=Math.min(200-w/2,Math.max(w/2,vb.cx));vb.cy=Math.min(300-h/2,Math.max(h/2,vb.cy));
+  svg.setAttribute('viewBox',`${vb.cx-w/2} ${vb.cy-h/2} ${w} ${h}`);
+}
+function zoomTo(s,cx,cy){vb.s=s;if(cx!=null){vb.cx=cx;vb.cy=cy}applyVB()}
+function ppu(s){const r=svg.getBoundingClientRect();return Math.min(r.width/(200/s),r.height/(300/s))}
+$('zIn').onclick=()=>zoomTo(vb.s*1.6);$('zOut').onclick=()=>zoomTo(vb.s/1.6);$('zReset').onclick=()=>zoomTo(1,100,150);
+function toSvg(x,y){const pt=svg.createSVGPoint();pt.x=x;pt.y=y;return pt.matrixTransform(svg.getScreenCTM().inverse())}
+const ptrs=new Map();let pinch=null,cur=null,mpan=null;
+function addDot(p){
+  const r=5.5/Math.sqrt(vb.s);
+  $('paint'+phase).insertAdjacentHTML('beforeend',`<circle class="p${phase}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}"/>`);
+  cur.pts.push({x:p.x,y:p.y,r});
+}
+function startPinch(){
+  if(cur){if(cur.pts.length>=4)strokes[phase].push(cur);cur=null;redraw()}
+  const [a,b]=[...ptrs.values()];const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2;
+  pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),s:vb.s,A:toSvg(mx,my)};
+}
+svg.addEventListener('pointerdown',e=>{
+  svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,e);
+  if(ptrs.size===2)return startPinch();
+  if(ptrs.size>2)return;
+  if(e.pointerType==='mouse'&&(e.button===1||e.button===2||e.shiftKey||!canPaint())){mpan={x:e.clientX,y:e.clientY,cx:vb.cx,cy:vb.cy};return}
+  if(!canPaint())return;
+  const p=toSvg(e.clientX,e.clientY);if(!inBody(p.x,p.y))return;
+  if(svg.dataset.anim!=='idle')setAnim('idle');
+  cur={v:vkey(),pts:[]};addDot(p);
+});
+svg.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,e);
+  if(pinch&&ptrs.size===2){
+    const [a,b]=[...ptrs.values()];const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2;
+    vb.s=Math.min(5,Math.max(1,pinch.s*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pinch.d));
+    const r=svg.getBoundingClientRect(),k=ppu(vb.s);
+    vb.cx=pinch.A.x-(mx-(r.left+r.width/2))/k;vb.cy=pinch.A.y-(my-(r.top+r.height/2))/k;applyVB();return;
+  }
+  if(mpan){const k=ppu(vb.s);vb.cx=mpan.cx-(e.clientX-mpan.x)/k;vb.cy=mpan.cy-(e.clientY-mpan.y)/k;applyVB();return}
+  if(!cur)return;const p=toSvg(e.clientX,e.clientY);if(!inBody(p.x,p.y))return;
+  const l=cur.pts[cur.pts.length-1];if(l&&Math.hypot(l.x-p.x,l.y-p.y)<1.4/vb.s)return;addDot(p);
+});
+function up(e){
+  ptrs.delete(e.pointerId);
+  if(pinch){if(ptrs.size===0)pinch=null;return}
+  mpan=null;
+  if(cur&&cur.pts.length){strokes[phase].push(cur);onPainted()}
+  cur=null;
+}
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('contextmenu',e=>e.preventDefault());
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=toSvg(e.clientX,e.clientY);const s0=vb.s;vb.s=Math.min(5,Math.max(1,vb.s*(e.deltaY<0?1.15:1/1.15)));vb.cx=p.x-(p.x-vb.cx)*s0/vb.s;vb.cy=p.y-(p.y-vb.cy)*s0/vb.s;applyVB()},{passive:false});
+function redraw(){
+  [1,2].forEach(ph=>{
+    const g=$('paint'+ph);g.innerHTML='';
+    strokes[ph].filter(s=>s.v===vkey()).forEach(s=>s.pts.forEach(p=>g.insertAdjacentHTML('beforeend',`<circle class="p${ph}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(+(p.r||s.r||4.5)).toFixed(1)}"/>`)));
+  });
+  const other=[1,2].some(ph=>strokes[ph].some(s=>s.v!==vkey()));
+  hint.textContent=stage.classList.contains('playing')?'':canPaint()?(phase===1?'한 손가락: 칠하기 · 두 손가락: 확대·이동':'당긴 곳을 노란색으로 칠해줘'):(other?'다른 방향에도 칠한 곳이 있어':'');
+}
+$('undo').onclick=()=>{strokes[phase].pop();redraw();onPainted()};
+$('clear').onclick=()=>{strokes[phase]=[];redraw();onPainted()};
+const canPaint=()=>S.stage==='paint1'||S.stage==='paint2';
+
+/* ---------- 칠한 곳 → 부위 ---------- */
+function zonesFrom(list){
+  const cnt={},side={L:0,R:0};let tot=0;
+  list.forEach(s=>{
+    if(s.zone){const w=s.pts.length;cnt[s.zone]=(cnt[s.zone]||0)+w;tot+=w;if(s.sd!=='C')side[s.sd]+=w;return}
+    s.pts.forEach(p=>{
+      let best=null;
+      for(const [id,z] of Object.entries(Z)){
+        if(s.v==='f'||s.v==='b'){
+          if(z.v!==s.v)continue;
+          for(const sd of (z.dx?['L','R']:['C'])){
+            const cx=zx(z.dx,sd==='C'?'L':sd,s.v),d=((p.x-cx)/z.rx)**2+((p.y-z.y)/z.ry)**2;
+            if(!best||d<best.d)best={id,sd,d};
+          }
+        }else if(z.s){
+          const x=s.v==='l'?200-p.x:p.x,[sx,sy,rx,ry]=z.s,d=((x-sx)/rx)**2+((p.y-sy)/ry)**2;
+          const sd=z.dx?(s.v==='r'?'R':'L'):'C';
+          if(!best||d<best.d)best={id,sd,d};
+        }
+      }
+      if(best&&best.d<4){cnt[best.id]=(cnt[best.id]||0)+1;tot++;if(best.sd!=='C')side[best.sd]++}
+    });
+  });
+  const O={};Object.entries(cnt).forEach(([k,v])=>{if(v/tot>=.06)O[k]=v/tot});
+  const n=Object.values(O).reduce((a,b)=>a+b,0)||1;Object.keys(O).forEach(k=>O[k]/=n);
+  const sd=side.L+side.R===0?'B':side.L>side.R*2?'L':side.R>side.L*2?'R':'B';
+  return {O,side:sd};
+}
+function zonePts(id,s){
+  const z=Z[id],cx=zx(z.dx,s,z.v),pts=[];
+  for(let a=-z.rx;a<=z.rx;a+=2)for(let b=-z.ry;b<=z.ry;b+=2)if((a/z.rx)**2+(b/z.ry)**2<=1&&inBody(cx+a,z.y+b,z.v))pts.push({x:cx+a,y:z.y+b});
+  return pts.length?pts:[{x:cx,y:z.y}];
+}
+function fillZone(id,sd){
+  const z=Z[id],sides=z.dx?(sd==='B'?['L','R']:[sd]):['L'];
+  sides.forEach(s=>strokes[1].push({v:z.v,pts:zonePts(id,s),r:3,zone:id,sd:z.dx?s:'C'}));
+}
+const names=O=>Object.entries(O).sort((a,b)=>b[1]-a[1]).map(([k])=>Z[k].n);
+
+/* ---------- 채팅 ---------- */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function add(cls,html){const d=document.createElement('div');d.className=cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+const me=t=>add('msg me',esc(t));
+let q=Promise.resolve();
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function bot(t,chips){q=q.then(()=>wait(320)).then(()=>{add('msg bot',esc(t));if(chips)chipRow(chips)});return q}
+function card(html,cls){q=q.then(()=>wait(200)).then(()=>{add('card '+(cls||''),html)});return q}
+function chipRow(list){
+  const d=add('chips','');
+  list.forEach(([t,fn,main])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(main)b.className='main';b.onclick=()=>{d.classList.add('done');me(t);fn()};d.appendChild(b)});
+}
+const PC=['#e8f7ef','#d6f2df','#e7f2c4','#f6efb0','#ffe39a','#ffd08a','#ffb57a','#ff9a6e','#ff7b66','#ff5d62','#ff3b5c'];
+function scaleRow(fn,extra){
+  q=q.then(()=>{
+    const d=add('scale','<div class="row">'+PC.map((c,i)=>'<button type="button" style="background:'+c+'" aria-label="'+i+'점">'+i+'</button>').join('')+'</div><div class="lab"><span>0 안 아픔</span><span>5 신경 쓰임</span><span>10 참기 힘듦</span></div>');
+    d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{d.classList.add('done');me(i+'점');fn(i)});
+    if(extra)chipRow(extra);
+  });
+}
+const clearChips=()=>log.querySelectorAll('.chips:not(.done),.scale:not(.done)').forEach(c=>c.classList.add('done'));
+let paintChips=null;
+function onPainted(){
+  if(!canPaint())return;
+  if(strokes[phase].length>0&&!paintChips){
+    paintChips=true;
+    if(phase===1)bot('칠한 거 보여? 돌려가면서 옆이나 뒤도 칠할 수 있어. 다 칠했으면 눌러줘.',[['다 칠했어',()=>{paintChips=null;done1()},true],['처음부터',()=>start()]]);
+    else bot('다 칠했으면 눌러줘.',[['다 칠했어',()=>{paintChips=null;done2(false)},true]]);
+  }
+}
+
+/* ---------- 캐릭터 동작 ---------- */
+function setAnim(a){
+  if(a!=='idle'&&(view()==='left'||view()==='right'))setView('front');
+  svg.dataset.anim=a;
+  const front=view()==='front',side=S.side==='L'?'L':'R';
+  const vA=front?side==='R':side==='L';
+  svg.dataset.vs=vA?'a':'b';svg.style.setProperty('--s',vA?1:-1);
+}
+const sideTxt=s=>({L:'왼쪽 ',R:'오른쪽 ',B:''}[s]||'');
+
+/* ---------- 흐름 ---------- */
+function start(first){
+  stopPlayer();clearChips();paintChips=null;
+  S={stage:'paint1'};strokes={1:[],2:[]};phase=1;$('paint3').innerHTML='';zoomTo(1,100,150);setView('front');setAnim('idle');
+  bot(first?'안녕! 나는 쭉쌤이야.\n어디가 아파? 말로 해도 되고, 캐릭터에 손가락으로 아픈 범위를 칠해도 돼.\n위 ↺ ↻ 로 돌려서 옆이나 뒤도 칠할 수 있고, 두 손가락으로 벌리면 확대돼.':'좋아, 어디가 불편해? 말하거나 칠해줘.',first?[
+    ['오른쪽 겨드랑이 뒤가 땡겨',()=>parse('오른쪽 겨드랑이 뒤가 땡겨')],
+    ['왼쪽 목 옆이랑 날개뼈 안쪽',()=>parse('왼쪽 목 옆이랑 날개뼈 안쪽')],
+    ['허리 옆이 결려',()=>parse('허리 옆이 결려')],
+    ['오른쪽 허벅지 바깥쪽',()=>parse('오른쪽 허벅지 바깥쪽')]
+  ]:null);
+}
+function caution(){
+  clearChips();setAnim('idle');S.stage='end';redraw();
+  card('<h3>이건 병원에서 먼저 확인해 봐</h3>저림, 마비, 다친 뒤 생긴 통증은 스트레칭으로 풀 문제가 아닐 수 있어. 정형외과나 재활의학과에서 먼저 확인받는 걸 추천해.<small>쭉쌤은 진단을 하지 않아요.</small>','warn');
+  bot('다른 곳이 불편하면 말해줘.',[['처음부터 다시',()=>start()]]);
+}
+function parse(t){
+  clearChips();stopPlayer();paintChips=null;
+  if(FLAG.test(t))return caution();
+  let rest=t;const ids=[];
+  for(const [re,zs] of W){if(re.test(rest)){zs.forEach(z=>ids.includes(z)||ids.push(z));rest=rest.replace(re,' ')}}
+  if(!ids.length){S.stage='paint1';redraw();return bot('어느 부위인지 잘 못 알아들었어. 캐릭터에 아픈 범위를 직접 칠해줄래? 돌려서 옆이나 뒤도 칠할 수 있어.')}
+  const sd=/양쪽|둘 ?다/.test(t)?'B':/왼/.test(t)?'L':/오른|우측/.test(t)?'R':'B';
+  S={stage:'paint1',side:sd};strokes={1:[],2:[]};phase=1;
+  ids.forEach(id=>fillZone(id,sd));
+  const z0=Z[ids[0]];setView(z0.v==='f'?'front':'back');
+  zoomTo(2.2,zx(z0.dx,sd==='L'?'L':'R',z0.v),z0.y);
+  bot(sideTxt(sd)+ids.map(i=>Z[i].n).join(', ')+'에 칠해 봤어. 범위가 맞아?\n더 넓거나 다르면 직접 칠해서 고쳐줘.',[['맞아',done1,true],['내가 다시 칠할게',()=>{strokes[1]=[];redraw();bot('아픈 범위를 칠하고 "다 칠했어"를 눌러줘.')}]]);
+}
+function done1(){
+  const {O,side}=zonesFrom(strokes[1]);
+  if(!Object.keys(O).length)return bot('칠한 곳이 몸 위가 아닌 것 같아. 다시 칠해줄래?');
+  S.O1=O;if(S.side==null||S.side==='B')S.side=side;
+  S.stage='ask';redraw();zoomTo(1,100,150);
+  const sc={};Object.entries(MU).forEach(([k,m])=>{const v=m.z.reduce((a,z,i)=>a+(O[z]||0)*(i?0.6:1),0);if(v>0)sc[k]=v});
+  S.sc=sc;S.tests=[];
+  bot('평소 아픈 곳: '+sideTxt(S.side)+names(O).join(', ')+'\n지금 아픈 정도를 골라줘.');
+  scaleRow(pain);
+}
+function pain(n){
+  S.pain=n;
+  if(n>=8)card('<h3>무리하지 말자</h3>통증이 심하면 동작은 아주 작게만 해. 며칠째 계속 심하면 병원에 가보는 게 좋아.','warn');
+  if(n===0)return bot('지금은 안 아프구나. 예방 스트레칭으로 갈게.',[['좋아',conclude,true],['처음부터',()=>start()]]);
+  candCard('후보 근육','평소 아픈 곳과 겹치는 근육이야. 확인 동작으로 좁힐 수 있고, 바로 스트레칭해도 돼.');
+  nextTest();
+}
+function ranked(){const t=Object.values(S.sc).reduce((a,b)=>a+b,0)||1;return Object.entries(S.sc).map(([k,v])=>[k,v/t]).sort((a,b)=>b[1]-a[1])}
+function candCard(title,sub){
+  const r=ranked().slice(0,5);
+  card('<h3>'+esc(title)+'</h3><p class="why">'+esc(sub)+'</p><div class="bars">'+r.map(([k,v],i)=>'<div class="bar'+(i?'':' top')+'"><span>'+esc(MU[k].n)+'</span><i style="width:'+Math.max(4,v*100)+'%"></i><span>'+Math.round(v*100)+'%</span></div>').join('')+'</div><small>칠한 부위와 근육 위치가 겹치는 정도로 매긴 추정 비율이에요.</small>');
+}
+function pickTest(){
+  const r=ranked().slice(0,5);if(!r.length)return null;
+  const all=new Set();r.forEach(([k])=>MU[k].t.forEach(t=>S.tests.includes(t)||all.add(t)));
+  let best=null;
+  all.forEach(t=>{
+    let on=0,off=0;r.forEach(([k,v])=>MU[k].t.includes(t)?on+=v:off+=v);
+    const val=(r.length===1?on:1-Math.abs(on-off))+(MU[r[0][0]].t.includes(t)?0.08:0);
+    if(!best||val>best.val)best={t,val};
+  });
+  return best&&best.t;
+}
+function nextTest(){
+  const r=ranked();
+  if(!r.length)return bot('칠한 곳에 맞는 근육 데이터가 아직 없어. 다른 부위로 해볼래?',[['처음부터',()=>start()]]);
+  const t=pickTest();
+  if(!t||S.tests.length>=2||(r[0][1]>=.6&&S.tests.length>=1))return conclude();
+  S.tests.push(t);S.test=t;
+  const m=MV[t];
+  setAnim(m[3]);S.stage='paint2';phase=2;strokes[2]=[];paintChips=null;redraw();
+  bot('확인 동작 '+S.tests.length+': '+m[0]+'\n'+m[1]+'\n캐릭터처럼 천천히 따라 해봐.');
+  bot('하는 동안 당기거나 아팠던 곳을 노란색으로 칠해줘. 평소 아픈 곳이 아닌 데가 같이 당겨도 칠해줘.',[['아무 느낌 없어',()=>done2(true)],['아파서 못 하겠어',()=>done2(true,true)],['바로 스트레칭 할래',()=>{S.stage='ask';conclude()}]]);
+}
+function done2(none,hurt){
+  clearChips();paintChips=null;
+  const O2=none?{}:zonesFrom(strokes[2]).O;
+  S.feel=S.feel||[];S.feel.push({t:S.test,O:O2,none,hurt});
+  Object.keys(S.sc).forEach(k=>{
+    const m=MU[k],st=m.t.includes(S.test),f=m.z.reduce((a,z,i)=>a+(O2[z]||0)*(i?0.6:1),0);
+    if(hurt)S.sc[k]*=st?1.3:0.9;
+    else if(none)S.sc[k]*=st?0.45:1.15;
+    else S.sc[k]*=st?(0.5+2*f):(0.85+0.4*f);
+  });
+  S.stage='ask';setAnim('idle');redraw();
+  if(hurt)card('<h3>아프면 멈추는 게 맞아</h3>날카롭게 아픈 동작은 세트에서 뺄게.','warn');
+  if(!none&&Object.keys(O2).length)bot('같이 당긴 곳: '+names(O2).join(', ')+'. 반영했어.');
+  candCard('다시 계산한 후보','"'+MV[S.test][0]+'" 결과를 반영했어.');
+  nextTest();
+}
+function tgtFor(id){
+  const r=ranked();
+  for(const [k] of r.slice(0,3))if(MU[k].s.includes(id))return k;
+  let best=null;Object.entries(MU).forEach(([k,m])=>{if(!m.s.includes(id))return;const v=m.z.reduce((a,z)=>a+((S.O1||{})[z]||0),0);if(!best||v>best.v)best={k,v}});
+  return best&&best.k;
+}
+function conclude(){
+  clearChips();S.stage='end';phase=1;redraw();setAnim('idle');
+  const r=ranked();
+  if(!r.length)return bot('칠한 곳에 맞는 근육 데이터가 아직 없어.',[['처음부터',()=>start()]]);
+  const [k1,v1]=r[0],m1=MU[k1],unsure=v1<.35&&r[1];
+  const ids=[];m1.s.forEach(x=>ids.includes(x)||ids.push(x));
+  if(r[1]&&r[1][1]>=.22)MU[r[1][0]].s.slice(0,unsure?2:1).forEach(x=>ids.includes(x)||ids.push(x));
+  const avoid=(S.feel||[]).filter(f=>f.hurt).map(f=>f.t);
+  S.set=ids.filter(x=>!avoid.includes(x)).slice(0,4);
+  const why=(S.feel||[]).map(f=>'<b>'+esc(MV[f.t][0])+'</b> 때 '+(f.hurt?'아파서 중단':f.none?'느낌 없음':esc(names(f.O).join(', '))+' 당김')).join('<br>');
+  card('<h3>'+(unsure?esc(m1.n)+' 또는 '+esc(MU[r[1][0]].n)+' 쪽일 수 있어':esc(m1.n)+' 쪽이 가장 의심돼')+'</h3>'+(unsure?'<p class="why">아직 확실히 좁혀지지 않아서 두 근육을 같이 푸는 세트로 짰어.</p>':'')+'<p class="why"><span class="dot1"></span>평소 아픈 곳: <b>'+esc(sideTxt(S.side)+names(S.O1).join(', '))+'</b></p>'+(why?'<p class="why"><span class="dot2"></span>'+why+'</p>':'')+'<div class="bars">'+r.slice(0,3).map(([k,v],i)=>'<div class="bar'+(i?'':' top')+'"><span>'+esc(MU[k].n)+'</span><i style="width:'+Math.max(4,v*100)+'%"></i><span>'+Math.round(v*100)+'%</span></div>').join('')+'</div><small>추정일 뿐 진단이 아니에요.</small>');
+  const soft=S.pain>=7;S.lv=soft?2:S.pain>=4?3:4;
+  const lv=n=>'<span class="lvl">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=n?'on':'')+'"></i>').join('')+'</span>';
+  card('<h3>오늘의 쭉 세트 · 약 '+Math.max(1,Math.round(S.set.length*SEC/60))+'분</h3><ol>'+S.set.map(id=>{const t=tgtFor(id);return '<li><b>'+esc(MV[id][0])+'</b> · '+SEC+'초'+(t?'<br><small>늘어나는 곳: '+esc(MU[t].n)+' ('+esc(MU[t].z.slice(0,2).map(z=>Z[z].n).join('·'))+')</small>':'')+'</li>'}).join('')+'</ol>'+
+   '<p style="margin-top:10px"><b>강도</b> '+lv(S.lv)+' '+(soft?'아주 살살, 당김이 10점 중 2~3점':'기분 좋게 당기는 정도, 10점 중 4~6점')+'</p>'+
+   '<ul class="why"><li>반동 없이 천천히, 끝 지점에서 버티기</li><li>숨은 참지 말고 내쉬면서 조금 더</li><li>날카롭게 찌르거나 저리면 바로 멈추기</li></ul><small>데모라 동작당 '+SEC+'초로 줄였어요. 실제로는 20~30초씩 2~3회가 일반적이에요.</small>');
+  bot('준비되면 같이 시작하자. 구령은 소리로도 불러줄게.',[['같이 시작하기',()=>play(S.set),true],['다른 곳도 아파',()=>start()]]);
+}
+
+/* ---------- 플레이어: 구령·음성 ---------- */
+let timer=null,run=null,voice=!!window.speechSynthesis;
+if(!voice)$('pvoice').style.display='none';
+function say(t){if(!voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+$('pvoice').onclick=()=>{voice=!voice;$('pvoice').textContent=voice?'음성 켜짐':'음성 꺼짐';$('pvoice').setAttribute('aria-pressed',voice);if(!voice)try{speechSynthesis.cancel()}catch(e){}};
+const NUM=['','하나','둘','셋','넷','다섯'];
+function stopPlayer(){clearInterval(timer);timer=null;P.classList.remove('on');stage.classList.remove('playing');$('paint3').innerHTML='';$('paint1').style.display='';try{speechSynthesis.cancel()}catch(e){}}
+function play(ids){run={ids,i:0};zoomTo(1,100,150);$('paint1').style.display='none';P.classList.add('on');stage.classList.add('playing');say('시작할게. 천천히 따라와.');setTimeout(step,900)}
+function showTarget(k){
+  const g=$('paint3');g.innerHTML='';if(!k)return;
+  const z0=Z[MU[k].z[0]];setView(z0.v==='f'?'front':'back');
+  const sides=S.side==='B'?['L','R']:[S.side||'R'];
+  MU[k].z.slice(0,2).forEach(id=>{const z=Z[id];if(z.v!==vkey())return;sides.forEach(s=>{if(!z.dx&&s==='R')return;g.insertAdjacentHTML('beforeend','<ellipse class="p3" cx="'+zx(z.dx,s,z.v)+'" cy="'+z.y+'" rx="'+(z.rx+2)+'" ry="'+(z.ry+2)+'"/>')})});
+}
+function step(){
+  clearInterval(timer);if(!run)return;const {ids,i}=run;
+  if(i>=ids.length){stopPlayer();setAnim('idle');say('끝! 수고했어.');return after()}
+  const m=MV[ids[i]],k=tgtFor(ids[i]);
+  showTarget(k);setAnim(m[3]);
+  const where=k?sideTxt(S.side)+MU[k].n+' ('+MU[k].z.slice(0,2).map(z=>Z[z].n).join('·')+')':'';
+  $('pname').textContent=m[0];$('ptgt').textContent=where?'지금 푸는 곳: '+where:'';
+  $('phow').textContent=m[2]+' 강도 '+(S.lv<=2?'아주 살살 (2~3점).':'기분 좋게 당기는 정도 (4~6점).');
+  $('pstep').textContent=(i+1)+' / '+ids.length;
+  $('dots').innerHTML=ids.map((_,j)=>'<span class="'+(j<=i?'on':'')+'"></span>').join('');
+  let left=SEC;$('pcount').textContent=left;
+  const cue=(t,sp)=>{$('pcue').textContent=t;say(sp||t)};
+  cue('준비, 시작!',m[0]+'. '+(k?MU[k].n+'을 늘리는 동작이야. ':'')+'시작!');
+  timer=setInterval(()=>{
+    left--;$('pcount').textContent=left;
+    if(left===16)cue('숨 크게 들이마시고');
+    else if(left===13)cue('내쉬면서 조금 더 늘려');
+    else if(left===9)cue(S.lv<=2?'아프지 않게, 살살':'어깨 힘 빼고, 반동은 주지 마');
+    else if(left<=5&&left>=1)cue(NUM[left]);
+    else if(left<=0){cue('좋아, 천천히 풀어');run.i++;setTimeout(step,1200);clearInterval(timer)}
+  },1000);
+}
+$('pskip').onclick=()=>{if(run){run.i++;step()}};
+$('pstop').onclick=()=>{stopPlayer();setAnim('idle');bot('여기까지 할까? 언제든 다시 하자.',[['다시 시작',()=>play(run.ids)],['다른 곳도 아파',()=>start()]])};
+function after(){bot('끝! 개운해졌어? 지금 아픈 정도는?');scaleRow(result)}
+function result(n){
+  const w=v=>Math.max(4,v*10)+'%',p=S.pain||0;
+  card('<h3>'+(n<p?'통증 '+(p-n)+'점 줄었어':n===p?'오늘은 그대로네':'조금 더 아파졌네')+'</h3><div class="bars"><div class="bar"><span>시작 전</span><i class="hot" style="width:'+w(p)+'"></i><span>'+p+'</span></div><div class="bar top"><span>지금</span><i style="width:'+w(n)+'"></i><span>'+n+'</span></div></div>'+(n>p?'<small>스트레칭 뒤 더 아프면 오늘은 쉬고, 계속되면 전문가에게 확인받아 보자.</small>':n===p?'<small>며칠 해도 그대로면 전문가에게 확인받아 보자.</small>':''));
+  bot('기록해 둘게. 내일도 같이 쭉 하자.',[['다른 곳도 아파',()=>start()],['이 세트 다시 하기',()=>play(S.set)]]);
+}
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();const i=$('q'),t=i.value.trim();if(!t)return;i.value='';
+  if(/^(응|어|맞아|ㅇㅇ|네)$/.test(t)){const b=log.querySelector('.chips:not(.done) button');if(b){b.click();return}}
+  if(/^(\d|10)$/.test(t)){const b=log.querySelector('.scale:not(.done) button:nth-child('+(+t+1)+')');if(b){b.click();return}}
+  if(/바로|스트레칭/.test(t)&&S.sc){me(t);return conclude()}
+  me(t);parse(t);
+});
+['R','L'].forEach(k=>{$('clip'+k).innerHTML=SH_S.map(t=>(t[0]==='c'?'<circle cx="'+t[1]+'" cy="'+t[2]+'" r="'+t[3]+'"':t[0]==='e'?'<ellipse cx="'+t[1]+'" cy="'+t[2]+'" rx="'+t[3]+'" ry="'+t[4]+'"':'<rect x="'+t[1]+'" y="'+t[2]+'" width="'+t[3]+'" height="'+t[4]+'"')+(k==='L'?' transform="matrix(-1 0 0 1 200 0)"':'')+'/>').join('')});
+applyVB();start(true);
+}
+</script>
+</body>
+</html>

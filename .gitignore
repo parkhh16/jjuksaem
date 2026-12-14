@@ -1,0 +1,11 @@
+.DS_Store
+.idea/
+*.iml
+.vscode/
+build/
+out/
+.gradle/
+target/
+.env
+*.log
+node_modules/
