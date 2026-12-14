@@ -38,17 +38,38 @@
 - 답은 짧고 직설적으로, 비교는 표로.
 - 틀린 걸 지적하면 인정하고 바로 고친다.
 
-## 실행
+## 실행·테스트
 
 ```bash
-# 프로토타입
+# 프로토타입 실행
 cd prototype && python3 -m http.server 8000
+
+# 프로토타입 화면 흐름 테스트 (헤드리스 크롬, 폰 화면 크기)
+pip install playwright
+CHROME=/usr/bin/google-chrome python3 prototype/tests/e2e_test.py
 ```
 
 백엔드 실행·테스트 방법은 v0.2에서 추가한다.
+
+## 프로토타입 공개 페이지
+
+- 사용자가 폰으로 확인하는 페이지: claude.ai 아티팩트 `https://claude.ai/artifact/JjVm3pcZsQdz82ctX5fwvj`
+- 아티팩트 slug: `8f9a51b7-811f-4d1e-aa52-bd4be35129f4` (파일: `index.html`, `kb.js`)
+- 프로토타입을 고치면 같은 slug로 다시 게시한다. 새 아티팩트를 만들지 않는다.
+- 레포의 `prototype/`과 게시된 파일이 같아야 한다.
+
+## v0.2 시작할 때
+
+1. `docs/ERD.md`의 API 4개와 테이블 7개를 기준으로 시작한다.
+2. 카탈로그 데이터는 `prototype/kb.js`를 변환해서 적재한다 (좌표 필드는 제외, 프론트 데이터로 남김).
+3. 엔진 테스트 시나리오는 프로토타입에서 확인한 결과를 기대값으로 쓴다.
+   - 오른쪽 겨드랑이 뒤·겨드랑이 → 광배근 1위
+   - 오른쪽 허벅지 바깥쪽·골반 옆·무릎 바깥쪽 → 장경인대·대퇴근막장근 1위
+   - 왼쪽 목 옆·날개뼈 안쪽 + 확인 동작 2회 모두 "느낌 없음" → 1위 비율 35% 미만이면 "A 또는 B" 결론
 
 ## 환경 메모
 
 - 클라우드 작업 환경에서는 Maven Central(`repo.maven.apache.org`)과 Gradle(`services.gradle.org`) 접근이 허용돼 있다.
 - Android 빌드용 구글 저장소는 허용돼 있지 않다.
 - 에뮬레이터는 실행할 수 없다. 화면 확인은 헤드리스 크롬(Playwright)으로 한다.
+- 클라우드 작업 공간 파일은 세션이 끝나면 다른 세션에서 볼 수 없다. 남겨야 할 것은 전부 레포에 커밋한다.

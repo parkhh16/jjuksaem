@@ -9,3 +9,4 @@ target/
 .env
 *.log
 node_modules/
+prototype/tests/out/
