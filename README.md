@@ -97,6 +97,9 @@ python3 -m http.server 8000
 | v0.6 | 국민체력100 운동영상 API 연동 |
 | v0.7 | 구독 결제 (멱등성, 웹훅 처리) |
 | v0.8 | Docker Compose, GitHub Actions, 배포 |
+| v0.9 | 프로토타입을 React로 옮기고 API 연결 |
+
+자세한 기술 스택, 완료 기준, 결정 기록은 [docs/PLAN.md](docs/PLAN.md), 테이블 설계는 [docs/ERD.md](docs/ERD.md), 작업 규칙은 [docs/CONVENTIONS.md](docs/CONVENTIONS.md)에 있습니다.
 
 판단은 테스트 가능한 규칙 엔진이 맡고, LLM은 문장 이해와 결과 설명만 맡는 구조를 유지하려고 합니다.
 
