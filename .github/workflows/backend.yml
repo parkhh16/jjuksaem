@@ -1,0 +1,38 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "tools/**", "prototype/kb.js", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", "tools/**", "prototype/kb.js", ".github/workflows/backend.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 카탈로그 시드가 kb.js와 같은지 확인
+        working-directory: .
+        run: |
+          node tools/gen-catalog.mjs
+          git diff --exit-code backend/src/main/resources/db/migration/V2__catalog_seed.sql backend/src/test/resources/catalog.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: 테스트
+        run: ./gradlew test
+      - name: 테스트 리포트 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: backend/build/reports/tests/test

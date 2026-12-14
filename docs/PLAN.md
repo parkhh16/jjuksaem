@@ -37,7 +37,7 @@
 | 실시간 응답 | SSE | LLM 설명을 생성되는 대로 흘려보냄. 단방향이라 WebSocket보다 단순 | WebSocket |
 | 이벤트 (선택) | Kafka (KRaft 단일 노드) | 평가 완료·루틴 완료·결제 이벤트를 통계·알림과 분리 | Redis Streams (가벼움) |
 | API 문서 | springdoc-openapi (Swagger UI) | | Spring REST Docs |
-| 테스트 | JUnit 5, AssertJ, Mockito, Testcontainers (PostgreSQL, Redis) | 실제 DB와 같은 환경에서 테스트 | H2 (pgvector 사용 불가) |
+| 테스트 | JUnit 5, AssertJ, MockMvc, embedded PostgreSQL (zonky) | 실제 PostgreSQL 16 바이너리로 테스트. Docker 없이 동작 | Testcontainers (Docker 이미지 필요), H2 (PostgreSQL 기능 차이) |
 
 ### AI
 
@@ -130,7 +130,7 @@
 | 버전 | 내용 | 완료 기준 |
 |---|---|---|
 | v0.1 | 웹 프로토타입 | 완료 |
-| v0.2 | 백엔드 기초 + 규칙 엔진 | Spring 프로젝트, 카탈로그 데이터 적재, 평가 API(생성·확인 동작 결과·결론), 엔진 단위 테스트(시나리오 5개 이상), Testcontainers 통합 테스트, Swagger |
+| v0.2 | 백엔드 기초 + 규칙 엔진 | Spring 프로젝트, 카탈로그 데이터 적재, 평가 API(생성·확인 동작 결과·결론), 엔진 단위 테스트(시나리오 5개 이상), 실제 PostgreSQL 통합 테스트, Swagger, CI |
 | v0.3 | LLM 문장 구조화 + 루틴 상태 머신 | 구조화 API, JSON 스키마 검증, 실패 시 키워드 대체, 위험 신호 이중 체크, 평가 세트 50문장 이상과 정확도 기록. 루틴 상태 머신(전이 규칙 단위 테스트), 발화 분류 API, 쭉쌤 페르소나 프롬프트 |
 | v0.4 | RAG 결과 설명 | 근거 문서 수집·출처 기록, 하이브리드 검색, 설명 API(SSE, 출처 포함), 근거가 없으면 "근거 없음"으로 답하기 |
 | v0.5 | 회원·기록·통계 | 회원가입·로그인(JWT), 루틴 기록, 동작별 전후 점수 통계 |
@@ -155,3 +155,6 @@
 | 2026-12-15 | LLM 구조화 출력은 대사·표정까지만, 동작·시간은 엔진이 결정 | 동작 선택을 LLM에 맡기지 않음 |
 | 2026-12-15 | 찌릿함·저림은 대체 동작이 아니라 해당 부위 중단 + 확인 권유 | 신경 관련 신호일 수 있음 |
 | 2026-12-15 | 진단명(예: 디스크)은 저장하지 않고, 맞춤 추천은 과거 평가·루틴 기록으로만 | 민감한 건강정보, 의료 판단 회피 |
+| 2026-12-15 | 통합 테스트 DB를 Testcontainers 대신 embedded PostgreSQL로 | 작업 환경에서 Docker Hub 이미지를 받을 수 없음. 같은 PostgreSQL 16 바이너리를 Maven Central에서 받음. Redis 등 다른 컨테이너가 필요해지면 CI에서 Testcontainers를 다시 검토 |
+| 2026-12-15 | 카탈로그에 sort_order 추가 | 동점일 때 결과가 DB 조회 순서에 흔들리지 않게 |
+| 2026-12-15 | 확인 동작은 서버가 안내한 동작만 받음 | 클라이언트가 임의 동작을 보내 점수가 흔들리는 것을 막음 |

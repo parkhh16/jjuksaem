@@ -35,15 +35,18 @@ erDiagram
         varchar name "겨드랑이"
         char view "F 앞 / B 뒤"
         boolean sided "좌우 구분"
+        smallint sort_order
     }
     MUSCLE {
         varchar id PK "levator"
         varchar name "견갑거근"
+        smallint sort_order
     }
     MUSCLE_ZONE {
         varchar muscle_id PK, FK
         varchar zone_id PK, FK
         numeric weight "1.0 근육 위치 / 0.6 통증이 퍼지는 곳"
+        smallint sort_order
     }
     MOVE {
         varchar id PK "neckFlexDiag"
@@ -51,12 +54,13 @@ erDiagram
         text test_guide "확인 동작 안내, 없으면 스트레칭 전용"
         text stretch_guide
         varchar animation_key "프론트 동작 데이터 키"
+        smallint sort_order
     }
     MUSCLE_MOVE {
         varchar muscle_id PK, FK
         varchar move_id PK, FK
         varchar role PK "TEST / STRETCH"
-        smallint sort_order "STRETCH 추천 순서"
+        smallint sort_order "TEST 비교 순서 / STRETCH 추천 순서"
     }
     ASSESSMENT {
         bigint id PK
@@ -96,6 +100,7 @@ erDiagram
 
 ## 4. 설계 메모
 
+- **카탈로그 테이블마다 sort_order**를 둔다. 동점일 때 엔진은 순서가 앞선 근육·동작을 고르므로, 순서를 저장하지 않으면 DB 조회 순서에 따라 결과가 달라질 수 있다. 테스트(`DB에_적재한_카탈로그가_프로토타입_데이터와_같다`)로 순서까지 같은지 확인한다.
 - **카탈로그 ID는 문자열**(`f_armpit`, `levator`)이다. 프론트 모델 데이터, 테스트 코드, 데이터 검수 문서에서 같은 ID를 쓰고 사람이 읽기 쉽다.
 - **확인 동작과 스트레칭을 한 테이블(MUSCLE_MOVE)의 role로 구분**한다. 두 관계의 모양(근육-동작)이 같아서 테이블을 나눌 이유가 없다.
 - **engine_version**을 남긴다. 규칙을 바꾼 뒤 과거 입력으로 다시 돌려 결과가 어떻게 바뀌는지 비교할 수 있다. 이 데이터가 엔진 회귀 테스트 자료가 된다.
