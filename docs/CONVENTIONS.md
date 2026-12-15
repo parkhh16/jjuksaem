@@ -8,8 +8,8 @@
 jjuksaem/
 ├── prototype/          v0.1 웹 프로토타입 (참고용, 기능 추가하지 않음)
 ├── backend/            Spring Boot (v0.2~)
-├── frontend/           React (v0.3~)
-├── tools/              gen-catalog.mjs (kb.js → 시드 SQL·테스트 JSON)
+├── frontend/           React + three.js (v0.3~). src/character/ 캐릭터·칠하기·자세, tests/ 화면 흐름 테스트
+├── tools/              gen-catalog.mjs (kb.js → 시드 SQL·테스트 JSON), model/ (캐릭터 모델 다듬기 Blender 스크립트)
 ├── docs/               PLAN.md, ERD.md, CONVENTIONS.md, api/
 └── docker-compose.yml  (v0.9~)
 ```
@@ -74,6 +74,7 @@ com.jjuksaem
 | 서비스 | Mockito | 주요 흐름 |
 | 저장소·API | `@SpringBootTest` + MockMvc + embedded PostgreSQL (`PostgresTestBase` 상속) | 주요 API |
 | 결제 멱등성 | 같은 요청 동시 2회 → 결제 1건 | v0.8 필수 |
+| 화면 흐름 | 실제 백엔드 + 헤드리스 크롬, 칠하기는 실제 포인터 드래그 (`frontend/tests/e2e_test.py`) | 필수 (v0.3~) |
 | 카탈로그 일치 | `prototype/kb.js` → `node tools/gen-catalog.mjs` → 시드 SQL·테스트 JSON. CI가 다시 생성해서 차이가 있으면 실패 | 필수 |
 
 테스트 이름은 한글로 상황과 기대 결과를 쓴다. 예: `겨드랑이_뒤쪽만_칠하면_광배근이_1위다()`

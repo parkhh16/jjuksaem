@@ -10,3 +10,4 @@ target/
 *.log
 node_modules/
 prototype/tests/out/
+frontend/tests/out/

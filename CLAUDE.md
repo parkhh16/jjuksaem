@@ -17,7 +17,8 @@
 
 - v0.1 웹 프로토타입 완료 (`prototype/`). 데이터는 `prototype/kb.js`.
 - v0.2 백엔드 기초 + 규칙 엔진 완료 (`backend/`, PR #1로 main에 병합).
-- 다음 작업: **v0.3 3D 프론트 (사람형 캐릭터)**. 완료 기준은 `docs/PLAN.md` 5장. LLM 문장 구조화와 루틴 상태 머신은 v0.4로 미뤘다 (`docs/PLAN.md` 결정 기록).
+- v0.3 3D 프론트 (사람형 캐릭터): `feat/v0.3-3d-front` 브랜치, PR로 리뷰 중. 병합되면 이 줄을 "완료"로 고친다.
+- 다음 작업: **v0.4 LLM 문장 구조화 + 루틴 상태 머신**. 완료 기준은 `docs/PLAN.md` 5장.
 
 ## 절대 지킬 것
 
@@ -62,8 +63,24 @@ cd backend && docker compose up -d && ./gradlew bootRun
 node tools/gen-catalog.mjs
 ```
 
+```bash
+# 프론트 (백엔드 8080 실행 중이어야 함. /api는 vite가 8080으로 넘김)
+cd frontend && npm install && npm run dev
+
+# 프론트 화면 흐름 테스트 (백엔드·프론트 실행 후, 실제 포인터 드래그로 칠함)
+CHROME=/usr/bin/google-chrome python3 frontend/tests/e2e_test.py   # SHOTS=1 이면 tests/out/에 스크린샷
+
+# 자세·부위 확인용 화면: http://localhost:5173/?debug&key=overhead&side=L&yaw=0  (map 을 붙이면 부위 지도, live=idle,overhead 면 자세가 바뀌는 움직임)
+
+# 캐릭터 모델 다시 만들기
+blender -b -P tools/model/build_model.py
+```
+
 - 규칙 엔진: `backend/src/main/java/com/jjuksaem/engine/` (스프링 의존 없음). 규칙을 바꾸면 `InferenceEngine.VERSION`을 올린다.
+- 캐릭터: `frontend/src/character/` — `zones.ts`(정점 → 부위), `poses.ts`(동작 자세 데이터), `rig.ts`(자세 적용), `Character.tsx`(칠하기).
 - 이 작업 환경에서 Docker Hub 이미지는 받을 수 없다. `dockerd`는 띄울 수 있지만 이미지 pull이 막혀 있다.
+- 로컬 PostgreSQL 없이 백엔드를 띄우려면: 컨테이너에 PostgreSQL 16이 설치돼 있으니 `initdb`·`pg_ctl`로 띄우고 jjuksaem 사용자·DB를 만든다.
+- Blender는 `apt-get install blender python3-numpy`로 설치할 수 있다 (glTF 가져오기에 numpy 필요).
 
 ## 프로토타입 공개 페이지
 
@@ -83,3 +100,4 @@ node tools/gen-catalog.mjs
 - Android 빌드용 구글 저장소는 허용돼 있지 않다.
 - 에뮬레이터는 실행할 수 없다. 화면 확인은 헤드리스 크롬(Playwright)으로 한다.
 - 클라우드 작업 공간 파일은 세션이 끝나면 다른 세션에서 볼 수 없다. 남겨야 할 것은 전부 레포에 커밋한다.
+- 이 레포 전용 클라우드 환경 "jjuksaem"은 기본 허용 목록에 더해 itch.io(캐릭터 모델 받기)를 허용한다.
