@@ -33,7 +33,20 @@ interface Props {
   characterRef?: Ref<CharacterHandle>
 }
 
+/** 이 기기에서 3D(WebGL)를 그릴 수 있는지. 못 그리면 화면 전체가 멈추지 않게 안내만 띄운다. */
+const WEBGL_OK = (() => {
+  try {
+    const c = document.createElement('canvas')
+    return !!(c.getContext('webgl2') ?? c.getContext('webgl'))
+  } catch {
+    return false
+  }
+})()
+
 export function Stage({ pose, side, paintLayer, highlight, yaw, snap, onPaint, onReady, characterRef }: Props) {
+  if (!WEBGL_OK) {
+    return <div className="no3d">이 브라우저에서는 3D 캐릭터를 그릴 수 없어요.<br />다른 브라우저(크롬, 사파리)로 열어 주세요.</div>
+  }
   const controls = useRef<OrbitControlsImpl | null>(null)
   return (
     <Canvas

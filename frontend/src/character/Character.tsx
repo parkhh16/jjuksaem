@@ -1,12 +1,10 @@
-import { useGLTF } from '@react-three/drei'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react'
 import * as THREE from 'three'
+import { preloadModel, useModelScene } from './model'
 import { poseFor } from './poses'
 import { Rig } from './rig'
 import { paintedSide, segmentOf, vertexAreas, zoneOf, zoneRatios, type Landmarks, type Vec3 } from './zones'
-
-export const MODEL_URL = '/models/jjuksaem.glb'
 
 export type PaintLayer = 'usual' | 'felt'
 
@@ -46,8 +44,7 @@ interface Props {
 }
 
 export function Character({ pose, side, paintLayer, highlight, snap, onPaint, onReady, ref }: Props) {
-  const gltf = useGLTF(MODEL_URL)
-  const scene = gltf.scene
+  const scene = useModelScene()
 
   // 모델 준비: 몸 메시, 부위, 칠하기용 색 버퍼. 모델이 바뀌지 않으니 한 번만.
   const setup = useMemo(() => {
@@ -274,4 +271,4 @@ export function Character({ pose, side, paintLayer, highlight, snap, onPaint, on
   )
 }
 
-useGLTF.preload(MODEL_URL)
+preloadModel()

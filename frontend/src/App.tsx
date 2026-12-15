@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiError, type Assessment, type Conclusion, type Side, type TestResponse } from './api'
+import { api, ApiError, DEMO, type Assessment, type Conclusion, type Side, type TestResponse } from './api'
 import type { CharacterHandle, PaintLayer } from './character/Character'
 import { Stage } from './character/Stage'
 import './App.css'
@@ -144,6 +144,7 @@ export default function App() {
           <h1>쭉쌤</h1>
           <p>어디가 아파? 쭉쌤한테 말해봐</p>
         </div>
+        {DEMO && <span className="demo" title="서버 없이 브라우저 안에서 같은 규칙으로 계산해요. 기록은 저장되지 않아요.">체험판</span>}
       </header>
 
       <section className="stage">
