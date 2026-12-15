@@ -8,10 +8,10 @@
 jjuksaem/
 ├── prototype/          v0.1 웹 프로토타입 (참고용, 기능 추가하지 않음)
 ├── backend/            Spring Boot (v0.2~)
-├── frontend/           React (v0.9~)
+├── frontend/           React (v0.3~)
 ├── tools/              gen-catalog.mjs (kb.js → 시드 SQL·테스트 JSON)
 ├── docs/               PLAN.md, ERD.md, CONVENTIONS.md, api/
-└── docker-compose.yml  (v0.8~)
+└── docker-compose.yml  (v0.9~)
 ```
 
 ## 2. 백엔드 패키지
@@ -73,7 +73,7 @@ com.jjuksaem
 | 규칙 엔진 | 단위 테스트, 시나리오별 기대 결과 (예: 겨드랑이 뒤 → 광배근 1위) | 필수 |
 | 서비스 | Mockito | 주요 흐름 |
 | 저장소·API | `@SpringBootTest` + MockMvc + embedded PostgreSQL (`PostgresTestBase` 상속) | 주요 API |
-| 결제 멱등성 | 같은 요청 동시 2회 → 결제 1건 | v0.7 필수 |
+| 결제 멱등성 | 같은 요청 동시 2회 → 결제 1건 | v0.8 필수 |
 | 카탈로그 일치 | `prototype/kb.js` → `node tools/gen-catalog.mjs` → 시드 SQL·테스트 JSON. CI가 다시 생성해서 차이가 있으면 실패 | 필수 |
 
 테스트 이름은 한글로 상황과 기대 결과를 쓴다. 예: `겨드랑이_뒤쪽만_칠하면_광배근이_1위다()`
