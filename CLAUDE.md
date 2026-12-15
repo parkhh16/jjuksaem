@@ -70,7 +70,7 @@ cd frontend && npm install && npm run dev
 # 프론트 화면 흐름 테스트 (백엔드·프론트 실행 후, 실제 포인터 드래그로 칠함)
 CHROME=/usr/bin/google-chrome python3 frontend/tests/e2e_test.py   # SHOTS=1 이면 tests/out/에 스크린샷
 
-# 자세·부위 확인용 화면: http://localhost:5173/?debug&key=overhead&side=L&yaw=0  (map 을 붙이면 부위 지도)
+# 자세·부위 확인용 화면: http://localhost:5173/?debug&key=overhead&side=L&yaw=0  (map 을 붙이면 부위 지도, live=idle,overhead 면 자세가 바뀌는 움직임)
 
 # 캐릭터 모델 다시 만들기
 blender -b -P tools/model/build_model.py

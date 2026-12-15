@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CharacterHandle } from './character/Character'
 import { Stage } from './character/Stage'
 
@@ -18,15 +18,23 @@ export function Debug() {
   const ref = useRef<CharacterHandle>(null)
   const side = (q.get('side') as 'L' | 'R') ?? 'L'
   const zone = q.get('zone')
+  // live=자세1,자세2,… 이면 바로 바꾸지 않고 2.4초마다 다음 자세로 부드럽게 옮겨 간다 (움직임 확인용)
+  const live = q.get('live')?.split(',') ?? null
+  const [li, setLi] = useState(0)
+  useEffect(() => {
+    if (!live) return
+    const t = setInterval(() => setLi((i) => (i + 1) % live.length), 2400)
+    return () => clearInterval(t)
+  }, [live?.length]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <Stage
-        pose={q.get('key')}
+        pose={live ? live[li] : q.get('key')}
         side={side}
         paintLayer={null}
         highlight={q.get('hl')?.split(',') ?? []}
         yaw={Number(q.get('yaw') ?? 0)}
-        snap
+        snap={!live}
         characterRef={ref}
         onReady={() => {
           window.jj = ref.current
@@ -36,7 +44,7 @@ export function Debug() {
         }}
       />
       <div style={{ position: 'absolute', top: 6, left: 8, color: '#fff', font: '600 14px sans-serif' }}>
-        {q.get('key') ?? zone ?? ''}
+        {live ? live[li] : q.get('key') ?? zone ?? ''}
       </div>
     </div>
   )
