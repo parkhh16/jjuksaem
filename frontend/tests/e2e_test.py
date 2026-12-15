@@ -96,6 +96,7 @@ def scenario_armpit_back(page: Page):
     t1 = int(page.inner_text(".timer"))
     assert t1 < t0, "타이머가 줄지 않음"
     assert "지금 푸는 곳" in page.inner_text(".player")
+    assert page.evaluate("window.jj.highlightedCount()") > 0, "늘어나는 부위 강조가 없음"
     shot(page, "4_player")
 
 

@@ -34,6 +34,15 @@ export default function App() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // 결론의 targetZones는 부위 이름으로 온다. 캐릭터 강조에는 부위 ID가 필요해 카탈로그로 바꾼다.
+  const [zoneIdByName, setZoneIdByName] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    api
+      .catalog()
+      .then((c) => setZoneIdByName(Object.fromEntries(c.zones.map((z) => [z.name, z.id]))))
+      .catch(() => setError('서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.'))
+  }, [])
 
   const layer: PaintLayer | null =
     mode !== 'paint' ? null : step.kind === 'paint' ? 'usual' : step.kind === 'testPaint' ? 'felt' : null
@@ -118,7 +127,7 @@ export default function App() {
   } else if (step.kind === 'routine') {
     const r = step.c.routine[step.index]
     pose = r.animationKey
-    highlight = r.targetZones
+    highlight = r.targetZones.map((n) => zoneIdByName[n] ?? n)
     poseSide = step.side
   } else if (step.kind === 'result') {
     poseSide = step.side

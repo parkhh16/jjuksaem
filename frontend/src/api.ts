@@ -30,6 +30,7 @@ export interface RoutineStep {
   animationKey: string
   targetMuscleId: string
   targetMuscleName: string
+  /** 부위 이름 (ID 아님) */
   targetZones: string[]
   holdSeconds: number
   sets: number

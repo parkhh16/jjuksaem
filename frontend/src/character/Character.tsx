@@ -28,6 +28,8 @@ export interface CharacterHandle {
   zones(): (string | null)[]
   /** 디버그용: 모든 부위를 다른 색으로 칠해 경계를 본다 */
   showZoneMap(): void
+  /** 테스트용: 지금 강조 중인 정점 수 */
+  highlightedCount(): number
   /** 테스트용: 지금 자세에서 부위 중심이 화면(캔버스) 어디에 보이는지. 카메라 쪽을 향한 정점만 쓴다. */
   screenPoint(zoneId: string, side: 'L' | 'R'): { x: number; y: number } | null
 }
@@ -136,6 +138,9 @@ export function Character({ pose, side, paintLayer, highlight, snap, onPaint, on
   const size = useThree((st) => st.size)
   const highlightSet = useMemo(() => new Set(highlight), [highlight])
   const highlightSide = side === 'L' ? 1 : -1
+  // 바깥(테스트, 이전 렌더의 핸들)에서 불러도 지금 값을 보도록 ref에 둔다
+  const hl = useRef({ set: highlightSet, side: highlightSide })
+  hl.current = { set: highlightSet, side: highlightSide }
   const painting = useRef(false)
   const readyFired = useRef(false)
 
@@ -147,10 +152,11 @@ export function Character({ pose, side, paintLayer, highlight, snap, onPaint, on
       c.copy(WHITE)
       const z = zones[i]
       // 스트레칭 중에는 늘어나는 곳 강조가 주인공이라 칠한 색은 옅게 깐다
-      const dim = highlightSet.size > 0 ? 0.35 : 1
+      const { set: hset, side: hside } = hl.current
+      const dim = hset.size > 0 ? 0.35 : 1
       if (paint.usual[i] > 0) c.lerp(LAYER_COLOR.usual, Math.min(1, paint.usual[i]) * dim)
       if (paint.felt[i] > 0) c.lerp(LAYER_COLOR.felt, Math.min(1, paint.felt[i]) * dim)
-      if (z && highlightSet.has(z) && Math.sign(xs[i]) === highlightSide) c.lerp(TARGET_COLOR, 0.45 + 0.4 * pulse)
+      if (z && hset.has(z) && Math.sign(xs[i]) === hside) c.lerp(TARGET_COLOR, 0.55 + 0.4 * pulse)
       c.toArray(arr, i * 3)
     }
     attr.needsUpdate = true
@@ -188,6 +194,8 @@ export function Character({ pose, side, paintLayer, highlight, snap, onPaint, on
       sum.divideScalar(n).project(camera)
       return { x: ((sum.x + 1) / 2) * size.width, y: ((1 - sum.y) / 2) * size.height }
     },
+    highlightedCount: () =>
+      zones.filter((z, i) => z && hl.current.set.has(z) && Math.sign(xs[i]) === hl.current.side).length,
     showZoneMap() {
       const ids = [...new Set(zones.filter(Boolean))].sort() as string[]
       const attr = mesh.geometry.attributes.color as THREE.BufferAttribute
