@@ -59,6 +59,13 @@ def paint_zone(page: Page, zone: str, side: str):
     page.wait_for_timeout(200)
 
 
+def next_step(page: Page) -> str:
+    """답한 뒤 다음 확인 동작(준비 카운트다운)이 오는지, 결과가 오는지 기다린다."""
+    nxt = page.get_by_text("따라 할 준비").or_(page.get_by_text("추천 스트레칭"))
+    nxt.first.wait_for(timeout=15000)
+    return "result" if page.get_by_text("추천 스트레칭").count() else "test"
+
+
 def click(page: Page, text: str):
     page.get_by_role("button", name=text, exact=True).click()
 
@@ -76,6 +83,7 @@ def scenario_armpit_back(page: Page):
 
     click(page, "쭉쌤, 봐 줘")
     page.get_by_text("확인 동작 1").wait_for(timeout=15000)
+    page.get_by_text("따라 할 준비").wait_for()  # 3·2·1 뒤에 동작을 시작한다
     assert "광배근" in page.inner_text(".cands"), "후보에 광배근이 없음"
     page.wait_for_timeout(1500)  # 자세로 옮겨 가는 시간
     shot(page, "2_test")
@@ -88,14 +96,15 @@ def scenario_armpit_back(page: Page):
         paint_zone(page, "b_armpitBack", "R")
         assert "b_armpitBack" in page.evaluate("window.jj.ratios('felt')")
         click(page, "다 칠했어")
-        page.wait_for_timeout(800)
-        if not page.get_by_role("button", name="당기는 곳 있어").count():
+        if next_step(page) == "result":
             break
     page.get_by_text("추천 스트레칭").wait_for(timeout=15000)
     assert "광배근" in page.inner_text(".bubble"), "결론이 광배근이 아님"
     shot(page, "3_result")
 
     click(page, "같이 시작하기")
+    page.get_by_text("3", exact=True).wait_for()  # 3·2·1 준비 카운트다운
+    page.get_by_text("동작 중", exact=False).wait_for(timeout=10000)
     page.locator(".timer").wait_for()
     t0 = int(page.inner_text(".timer"))
     page.wait_for_timeout(2300)
@@ -115,10 +124,10 @@ def scenario_outer_thigh(page: Page):
     assert page.evaluate("window.jj.side('usual')") == "L"
     click(page, "쭉쌤, 봐 줘")
     page.get_by_text("확인 동작 1").wait_for(timeout=15000)
+    page.get_by_text("따라 할 준비").wait_for()  # 3·2·1 뒤에 동작을 시작한다
     click(page, "아무 느낌 없어")
-    page.wait_for_timeout(800)
-    if page.get_by_role("button", name="바로 스트레칭 할래").count():
-        click(page, "바로 스트레칭 할래")
+    if next_step(page) == "test":
+        click(page, "바로 스트레칭 할래")  # 카운트다운이 끝나 답 버튼이 나올 때까지 자동으로 기다린다
     page.get_by_text("추천 스트레칭").wait_for(timeout=15000)
     assert page.locator(".card").count() >= 3
 

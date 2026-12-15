@@ -81,3 +81,17 @@
 .choices.grid button { padding: 10px 8px; font-size: 14px; }
 .foot { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
 .choices .link { border: none; background: none; color: var(--muted); font-weight: 500; text-decoration: underline; padding: 6px; }
+
+/* 동작 박자 표시 (캐릭터 위) */
+.beat { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none; color: #fff; text-align: center; }
+.beat.big { display: flex; flex-direction: column; align-items: center; animation: beat-pop 0.9s ease-out both; }
+.beat.big b { font-family: 'Jua', sans-serif; font-size: 76px; line-height: 1; text-shadow: 0 4px 18px rgba(10, 20, 90, 0.45); }
+.beat.big span { margin-top: 4px; font-size: 14px; font-weight: 700; background: rgba(20, 35, 120, 0.55); padding: 4px 12px; border-radius: 99px; }
+.beat.start b { color: #ffe066; }
+.beat.rest b { color: #b9f6e4; }
+.beat.live { display: flex; align-items: center; gap: 8px; background: rgba(20, 35, 120, 0.62); padding: 6px 14px; border-radius: 99px;
+  font-size: 14px; font-weight: 700; white-space: nowrap; }
+.beat.live i { width: 10px; height: 10px; border-radius: 50%; background: #ff5a5f; animation: beat-dot 1s ease-in-out infinite; }
+@keyframes beat-pop { from { transform: translateX(-50%) scale(1.35); opacity: 0; } 25% { opacity: 1; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+@keyframes beat-dot { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .beat.big, .beat.live i { animation: none; } }

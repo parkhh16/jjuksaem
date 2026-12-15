@@ -91,6 +91,8 @@ interface Props {
   paintLayer: PaintLayer | null
   highlight: string[]
   yaw: number
+  /** 동작을 하는 단계라 팔을 뻗어도 잘리지 않게 넓게 잡을지 (준비 카운트다운 동안에도 구도가 흔들리지 않게) */
+  wide?: boolean
   /** 같은 방향 버튼을 다시 눌러도 원래 구도로 돌아오게 하는 값 */
   viewNonce?: number
   /** 화면 위·아래에서 다른 요소에 가려지는 높이 (px). 캐릭터는 그 사이 칸에 맞춘다 */
@@ -112,14 +114,14 @@ const WEBGL_OK = (() => {
   }
 })()
 
-export function Stage({ pose, side, paintLayer, highlight, yaw, viewNonce = 0, insetTop = 0, insetBottom = 0, snap, onPaint, onReady, characterRef }: Props) {
+export function Stage({ pose, side, paintLayer, highlight, yaw, wide, viewNonce = 0, insetTop = 0, insetBottom = 0, snap, onPaint, onReady, characterRef }: Props) {
   if (!WEBGL_OK) {
     return <div className="no3d">이 브라우저에서는 3D 캐릭터를 그릴 수 없어요.<br />다른 브라우저(크롬, 사파리)로 열어 주세요.</div>
   }
-  return <Scene {...{ pose, side, paintLayer, highlight, yaw, viewNonce, insetTop, insetBottom, snap, onPaint, onReady, characterRef }} />
+  return <Scene {...{ pose, side, paintLayer, highlight, yaw, wide, viewNonce, insetTop, insetBottom, snap, onPaint, onReady, characterRef }} />
 }
 
-function Scene({ pose, side, paintLayer, highlight, yaw, viewNonce = 0, insetTop = 0, insetBottom = 0, snap, onPaint, onReady, characterRef }: Props) {
+function Scene({ pose, side, paintLayer, highlight, yaw, wide, viewNonce = 0, insetTop = 0, insetBottom = 0, snap, onPaint, onReady, characterRef }: Props) {
   const controls = useRef<OrbitControlsImpl | null>(null)
   // 두 번 톡톡 누른 곳. 방향이 바뀌면 원래 구도로 돌아간다
   const [focus, setFocus] = useState<{ point: THREE.Vector3; key: string } | null>(null)
@@ -164,7 +166,7 @@ function Scene({ pose, side, paintLayer, highlight, yaw, viewNonce = 0, insetTop
       <CameraRig
         yaw={yaw}
         nonce={viewNonce}
-        posed={pose != null && pose !== 'idle'}
+        posed={wide ?? (pose != null && pose !== 'idle')}
         insetTop={insetTop}
         insetBottom={insetBottom}
         focus={focus?.key === viewKey ? focus.point : null}

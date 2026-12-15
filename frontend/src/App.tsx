@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, ApiError, DEMO, type Assessment, type Conclusion, type Side, type TestResponse } from './api'
 import type { CharacterHandle, PaintLayer } from './character/Character'
 import { Stage } from './character/Stage'
+import { posing, stretchBeats, TEST_BEATS, useBeats, type Beat } from './beats'
 import './App.css'
 
 type Step =
@@ -139,16 +140,30 @@ export default function App() {
     setStep({ kind: 'paint' })
   }
 
+  // 동작 박자: 확인 동작과 스트레칭은 3·2·1 준비 → 시작 → 동작 중 → 끝으로 진행한다
+  const beatKey =
+    step.kind === 'test' || step.kind === 'testPaint'
+      ? `test-${step.a.id}-${step.a.tests.length}`
+      : step.kind === 'routine'
+        ? `routine-${step.index}`
+        : null
+  const beatScript =
+    step.kind === 'routine'
+      ? stretchBeats(step.c.routine[step.index].holdSeconds, step.c.routine[step.index].sets)
+      : TEST_BEATS
+  const { beat, done: beatDone, skip: skipBeats } = useBeats(beatKey, beatScript)
+
   // 캐릭터 자세·강조 부위
   let pose: string | null = null
   let highlight: string[] = []
   let poseSide: Side = side
   if (step.kind === 'test' || step.kind === 'testPaint') {
-    pose = step.a.nextTest?.animationKey ?? null
+    // 준비 카운트다운 동안은 가만히 있다가 "시작"에 맞춰 자세를 잡는다. 다 끝나면 자세를 유지한다
+    pose = beatDone || posing(beat) ? (step.a.nextTest?.animationKey ?? null) : null
     poseSide = step.a.side
   } else if (step.kind === 'routine') {
     const r = step.c.routine[step.index]
-    pose = r.animationKey
+    pose = posing(beat) ? r.animationKey : null
     highlight = r.targetZones.map((n) => zoneIdByName[n] ?? n)
     poseSide = step.side
   } else if (step.kind === 'result') {
@@ -234,10 +249,19 @@ export default function App() {
       </div>
     )
     actions =
-      step.kind === 'test' ? (
+      step.kind === 'test' && !beatDone ? (
+        <>
+          <p className="guide">{a.nextTest!.guide}</p>
+          <div className="choices">
+            <button className="link" onClick={skipBeats}>
+              바로 답할래
+            </button>
+          </div>
+        </>
+      ) : step.kind === 'test' ? (
         <>
         {!sheetOpen && mini}
-        {!sheetOpen && <p className="guide">{a.nextTest!.guide}</p>}
+        {!sheetOpen && <p className="guide">어땠어? {a.nextTest!.guide}</p>}
         <div className="choices grid">
           <button
             onClick={() => {
@@ -323,9 +347,9 @@ export default function App() {
     )
     actions = (
       <Player
-        key={step.index}
         c={step.c}
         index={step.index}
+        beat={beat}
         onNext={() =>
           step.index + 1 < step.c.routine.length
             ? setStep({ ...step, index: step.index + 1 })
@@ -354,6 +378,7 @@ export default function App() {
           paintLayer={layer}
           highlight={highlight}
           yaw={yaw}
+          wide={beatKey != null}
           viewNonce={viewNonce}
           insetTop={insets.top}
           insetBottom={insets.bottom}
@@ -364,6 +389,8 @@ export default function App() {
           }}
         />
       </section>
+
+      {beat && <BeatCue beat={beat} top={insets.top} />}
 
       <header className="top" ref={topRef}>
         <div className="brand">
@@ -506,38 +533,47 @@ function Result({ c }: { c: Conclusion }) {
   )
 }
 
-/** 스트레칭 한 동작: 세트마다 holdSeconds 동안 버티고 쉰다. */
-function Player({ c, index, onNext, onStop }: { c: Conclusion; index: number; onNext: () => void; onStop: () => void }) {
+/** 화면 가운데 위에 뜨는 박자 표시: 준비·쉬기는 큰 숫자, 시작은 큰 글자, 동작 중은 빨간 점과 남은 초 */
+function BeatCue({ beat, top }: { beat: Beat; top: number }) {
+  if (beat.phase === 'hold') {
+    return (
+      <div className="beat live" style={{ top: top + 8 }} key="live">
+        <i /> 동작 중 · {beat.label} · {beat.count}초
+      </div>
+    )
+  }
+  return (
+    <div className={`beat big ${beat.phase}`} style={{ top: top + 8 }} key={`${beat.phase}${beat.count}`}>
+      <b>{beat.phase === 'start' ? '시작!' : beat.count}</b>
+      <span>{beat.phase === 'start' ? beat.label.replace('시작!', '').trim() || '따라 해!' : beat.label}</span>
+    </div>
+  )
+}
+
+/** 스트레칭 한 동작. 시간 진행은 App의 박자(beat)가 맡는다. */
+function Player({ c, index, beat, onNext, onStop }: { c: Conclusion; index: number; beat: Beat | null; onNext: () => void; onStop: () => void }) {
   const r = c.routine[index]
-  const [set, setSet] = useState(1)
-  const [left, setLeft] = useState(r.holdSeconds)
-
-  useEffect(() => {
-    if (left <= 0) {
-      if (set < r.sets) {
-        const t = setTimeout(() => {
-          setSet(set + 1)
-          setLeft(r.holdSeconds)
-        }, 1500)
-        return () => clearTimeout(t)
-      }
-      return
-    }
-    const t = setTimeout(() => setLeft(left - 1), 1000)
-    return () => clearTimeout(t)
-  }, [left, set, r.sets, r.holdSeconds])
-
-  const finished = left <= 0 && set >= r.sets
-  const cue = left <= 0 ? (finished ? '좋아, 잘했어!' : '잠깐 풀고 다시') : left <= 3 ? `${left}… 조금만 더` : '천천히 숨 쉬면서 버텨'
+  const finished = beat == null
+  const timer = finished ? 0 : beat.phase === 'start' || beat.phase === 'hold' ? beat.count : r.holdSeconds
+  const setNo = finished ? r.sets : Number(/(\d+)/.exec(beat.label)?.[1] ?? 1)
+  const cue = finished
+    ? '좋아, 잘했어!'
+    : beat.phase === 'ready'
+      ? `준비… ${beat.count}`
+      : beat.phase === 'rest'
+        ? `잠깐 풀어 · ${beat.count}초 뒤 다시`
+        : beat.count <= 3
+          ? `${beat.count}… 조금만 더`
+          : '천천히 숨 쉬면서 버텨'
 
   return (
     <>
       <div className="player">
-        <div className="timer">{Math.max(left, 0)}</div>
+        <div className="timer">{timer}</div>
         <div className="pinfo">
           <div className="cue">{cue}</div>
           <div className="muted">
-            세트 {set}/{r.sets} · 지금 푸는 곳: {r.targetMuscleName}
+            세트 {setNo}/{r.sets} · 지금 푸는 곳: {r.targetMuscleName}
           </div>
           <div className="pguide">{r.guide}</div>
         </div>
