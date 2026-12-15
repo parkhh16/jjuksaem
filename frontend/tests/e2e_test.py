@@ -41,7 +41,13 @@ def open_app(page: Page):
 
 def paint_zone(page: Page, zone: str, side: str):
     """부위 중심 근처를 손가락으로 문지르듯 드래그한다."""
-    pt = page.evaluate(f"window.jj.screenPoint('{zone}', '{side}')")
+    # 카메라가 구도를 맞추며 움직이는 중일 수 있어 위치가 멈출 때까지 기다린다
+    pt = None
+    for _ in range(40):
+        prev, pt = pt, page.evaluate(f"window.jj.screenPoint('{zone}', '{side}')")
+        if prev and pt and abs(prev["x"] - pt["x"]) < 0.5 and abs(prev["y"] - pt["y"]) < 0.5:
+            break
+        page.wait_for_timeout(120)
     assert pt, f"{zone} 위치를 못 찾음"
     box = page.locator(".stage canvas").bounding_box()
     x, y = box["x"] + pt["x"], box["y"] + pt["y"]
@@ -121,6 +127,7 @@ def scenario_danger(page: Page):
     """저림 표현이 있으면 추천하지 않고 진료를 안내한다."""
     open_app(page)
     paint_zone(page, "f_forearm", "R")
+    page.locator(".grip").click()  # 칠하는 동안 접혀 있는 서랍을 펼친다
     page.get_by_placeholder("말로 덧붙이기").fill("팔이 저려요")
     click(page, "쭉쌤, 봐 줘")
     page.get_by_text("진료가 먼저").wait_for(timeout=15000)

@@ -36,6 +36,27 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   // 결론의 targetZones는 부위 이름으로 온다. 캐릭터 강조에는 부위 ID가 필요해 카탈로그로 바꾼다.
   const [zoneIdByName, setZoneIdByName] = useState<Record<string, string>>({})
+  const [viewNonce, setViewNonce] = useState(0)
+  const [sheetOverride, setSheetOverride] = useState<{ key: string; open: boolean } | null>(null)
+  // 캐릭터를 가리는 위(머리글)·아래(방향 버튼과 서랍) 높이. 카메라가 그 사이 칸에 몸을 맞춘다
+  const appRef = useRef<HTMLDivElement>(null)
+  const topRef = useRef<HTMLElement>(null)
+  const dockRef = useRef<HTMLDivElement>(null)
+  const [insets, setInsets] = useState({ top: 0, bottom: 0 })
+  useEffect(() => {
+    const measure = () => {
+      const app = appRef.current?.getBoundingClientRect()
+      const top = topRef.current?.getBoundingClientRect()
+      const dock = dockRef.current?.getBoundingClientRect()
+      if (!app || !top || !dock) return
+      const next = { top: Math.round(top.bottom - app.top), bottom: Math.round(app.bottom - dock.top) }
+      setInsets((p) => (p.top === next.top && p.bottom === next.bottom ? p : next))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    for (const el of [appRef.current, topRef.current, dockRef.current]) if (el) ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   useEffect(() => {
     api
@@ -113,6 +134,7 @@ export default function App() {
     setText('')
     setMode('paint')
     setYaw(0)
+    setViewNonce((n) => n + 1)
     setError(null)
     setStep({ kind: 'paint' })
   }
@@ -137,16 +159,193 @@ export default function App() {
   const hasFelt = painted > 0 && Object.keys(ch.current?.ratios('felt') ?? {}).length > 0
   const canPaint = step.kind === 'paint' || step.kind === 'testPaint'
 
-  return (
-    <div className="app">
-      <header className="top">
-        <div>
-          <h1>쭉쌤</h1>
-          <p>어디가 아파? 쭉쌤한테 말해봐</p>
-        </div>
-        {DEMO && <span className="demo" title="서버 없이 브라우저 안에서 같은 규칙으로 계산해요. 기록은 저장되지 않아요.">체험판</span>}
-      </header>
+  // 아래 서랍: 칠할 때는 접어서 캐릭터를 크게, 읽을 게 있을 때는 펼친다. 손잡이를 누르면 바꿀 수 있다.
+  const stepKey = step.kind === 'routine' ? `routine${step.index}` : step.kind
+  // 동작을 따라 해야 하는 단계(칠하기, 확인 동작, 스트레칭)는 접어 두고 캐릭터를 크게 보여 준다
+  const followStep = canPaint || step.kind === 'test' || step.kind === 'routine'
+  const sheetOpen = sheetOverride?.key === stepKey ? sheetOverride.open : !followStep
+  const toggleSheet = () => setSheetOverride({ key: stepKey, open: !sheetOpen })
 
+  let title: string
+  let body: React.ReactNode = null
+  let actions: React.ReactNode = null
+
+  if (step.kind === 'paint') {
+    title = `아픈 쪽 ${side === 'L' ? '왼쪽' : '오른쪽'} · 통증 ${pain}/10`
+    body = (
+      <>
+        <Bubble>아픈 곳을 캐릭터에 칠해줘. 앞·옆·뒤로 돌려 가면서 칠해도 돼.</Bubble>
+        <div className="field">
+          <span>아픈 쪽</span>
+          <div className="seg">
+            {(['L', 'R'] as Side[]).map((s) => (
+              <button
+                key={s}
+                className={side === s ? 'on' : ''}
+                onClick={() => {
+                  setSide(s)
+                  setSideTouched(true)
+                }}
+              >
+                {s === 'L' ? '왼쪽' : '오른쪽'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="field">
+          <span>지금 통증 {pain}/10</span>
+          <input type="range" min={0} max={10} value={pain} onChange={(e) => setPain(Number(e.target.value))} />
+        </label>
+        <input
+          className="text"
+          placeholder="말로 덧붙이기 (선택) 예: 컴퓨터 오래 하면 더 땡겨"
+          value={text}
+          maxLength={500}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </>
+    )
+    actions = (
+      <button className="primary" disabled={!hasUsual || busy} onClick={start}>
+        {busy ? '살펴보는 중…' : hasUsual ? '쭉쌤, 봐 줘' : '먼저 아픈 곳을 칠해줘'}
+      </button>
+    )
+  } else if ((step.kind === 'test' || step.kind === 'testPaint') && step.a.nextTest) {
+    const a = step.a
+    title = step.kind === 'test' ? `확인 동작 ${a.tests.length + 1}: ${a.nextTest!.name}` : '당긴 곳을 노란색으로 칠해줘'
+    body = (
+      <>
+        <Candidates items={a.candidates.map((c) => ({ id: c.muscleId, name: c.name, share: c.share }))} />
+        <Bubble>
+          {a.nextTest!.guide}
+          <br />
+          캐릭터처럼 천천히 따라 해 봐.
+        </Bubble>
+      </>
+    )
+    const mini = (
+      <div className="cands mini">
+        의심: {a.candidates.slice(0, 3).map((c, i) => (
+          <span key={c.muscleId}>
+            {i > 0 && ' · '}
+            {i === 0 ? <b>{c.name}</b> : c.name} {pct(c.share)}
+          </span>
+        ))}
+      </div>
+    )
+    actions =
+      step.kind === 'test' ? (
+        <>
+        {!sheetOpen && mini}
+        {!sheetOpen && <p className="guide">{a.nextTest!.guide}</p>}
+        <div className="choices grid">
+          <button
+            onClick={() => {
+              setMode('paint')
+              setStep({ kind: 'testPaint', a })
+            }}
+            disabled={busy}
+          >
+            당기는 곳 있어
+          </button>
+          <button onClick={() => answer(a, 'NONE')} disabled={busy}>
+            아무 느낌 없어
+          </button>
+          <button className="warn" onClick={() => answer(a, 'HURT')} disabled={busy}>
+            아파서 못 하겠어
+          </button>
+          <button className="link" onClick={() => skip(a)} disabled={busy}>
+            바로 스트레칭 할래
+          </button>
+        </div>
+        </>
+      ) : (
+        <div className="choices row">
+          <button
+            onClick={() => {
+              ch.current?.clear('felt')
+              setMode('rotate')
+              setStep({ kind: 'test', a })
+            }}
+          >
+            뒤로
+          </button>
+          <button className="primary" disabled={!hasFelt || busy} onClick={() => answer(a, 'FELT')}>
+            {hasFelt ? '다 칠했어' : '당긴 곳을 칠해줘'}
+          </button>
+        </div>
+      )
+  } else if (step.kind === 'flagged') {
+    title = '스트레칭은 잠깐 멈춰요'
+    body = (
+      <div className="alert">
+        <b>지금은 스트레칭보다 진료가 먼저예요.</b>
+        <p>
+          저림, 마비, 다친 뒤 생긴 통증 같은 신호는 근육 문제가 아닐 수 있어요. 스트레칭을 권하지 않고, 병원에서 확인받기를
+          권해요.
+        </p>
+        {step.reason && <p className="muted">{step.reason}</p>}
+      </div>
+    )
+    actions = (
+      <button className="primary" onClick={reset}>
+        처음으로
+      </button>
+    )
+  } else if (step.kind === 'result') {
+    const c = step.c
+    title = c.unsure || !c.topMuscle ? '가벼운 스트레칭을 추천해' : `${c.topMuscle.name}이(가) 가장 의심돼`
+    body = <Result c={c} />
+    actions = (
+      <div className="choices row">
+        <button onClick={reset}>처음으로</button>
+        <button
+          className="primary"
+          disabled={c.routine.length === 0}
+          onClick={() => setStep({ kind: 'routine', c, side: step.side, index: 0 })}
+        >
+          같이 시작하기
+        </button>
+      </div>
+    )
+  } else if (step.kind === 'routine') {
+    const r = step.c.routine[step.index]
+    title = `${step.index + 1}/${step.c.routine.length} · ${r.name}`
+    body = (
+      <div className="card">
+        <div className="label">오늘 스트레칭</div>
+        {step.c.routine.map((x, i) => (
+          <p key={x.order} className={i === step.index ? 'now' : i < step.index ? 'muted' : ''}>
+            {x.order}. {x.name} — {x.holdSeconds}초 × {x.sets}세트
+          </p>
+        ))}
+      </div>
+    )
+    actions = (
+      <Player
+        key={step.index}
+        c={step.c}
+        index={step.index}
+        onNext={() =>
+          step.index + 1 < step.c.routine.length
+            ? setStep({ ...step, index: step.index + 1 })
+            : setStep({ kind: 'done', c: step.c })
+        }
+        onStop={() => setStep({ kind: 'done', c: step.c })}
+      />
+    )
+  } else {
+    title = '수고했어!'
+    body = <Bubble>수고했어! 오늘은 여기까지. 스트레칭 중에 저리거나 찌릿했다면 쉬고, 계속되면 진료를 받아 봐.</Bubble>
+    actions = (
+      <button className="primary" onClick={reset}>
+        처음으로
+      </button>
+    )
+  }
+
+  return (
+    <div className="app" ref={appRef}>
       <section className="stage">
         <Stage
           characterRef={ch}
@@ -155,24 +354,25 @@ export default function App() {
           paintLayer={layer}
           highlight={highlight}
           yaw={yaw}
+          viewNonce={viewNonce}
+          insetTop={insets.top}
+          insetBottom={insets.bottom}
           onPaint={onPaint}
           onReady={() => {
             // 화면 테스트(tests/e2e_test.py)가 부위 위치를 찾을 때 쓴다
             window.jj = ch.current
           }}
         />
+      </section>
+
+      <header className="top" ref={topRef}>
+        <div className="brand">
+          <h1>쭉쌤</h1>
+          {DEMO && <span className="demo" title="서버 없이 브라우저 안에서 같은 규칙으로 계산해요. 기록은 저장되지 않아요.">체험판</span>}
+        </div>
         {canPaint && (
-          <div className="hint">
-            {mode === 'paint'
-              ? step.kind === 'paint'
-                ? '아픈 곳을 손가락으로 칠해줘'
-                : '당긴 곳을 노란색으로 칠해줘'
-              : '드래그해서 돌려 봐. 두 손가락으로 확대'}
-          </div>
-        )}
-        <div className="tools">
-          {canPaint && (
-            <div className="seg">
+          <div className="modebar">
+            <div className="seg glass">
               <button className={mode === 'paint' ? 'on' : ''} onClick={() => setMode('paint')}>
                 칠하기
               </button>
@@ -180,17 +380,8 @@ export default function App() {
                 돌리기
               </button>
             </div>
-          )}
-          <div className="seg">
-            {VIEWS.map((v) => (
-              <button key={v.label} className={yaw === v.yaw ? 'on' : ''} onClick={() => setYaw(v.yaw)}>
-                {v.label}
-              </button>
-            ))}
-          </div>
-          {canPaint && (
             <button
-              className="ghost"
+              className="ghost glass"
               onClick={() => {
                 ch.current?.clear(step.kind === 'paint' ? 'usual' : 'felt')
                 setPainted((n) => n + 1)
@@ -198,146 +389,57 @@ export default function App() {
             >
               지우기
             </button>
-          )}
+          </div>
+        )}
+        {canPaint && (
+          <div className="hint">
+            {mode === 'paint'
+              ? step.kind === 'paint'
+                ? '아픈 곳을 손가락으로 칠해줘 · 두 손가락으로 확대'
+                : '당긴 곳을 노란색으로 칠해줘 · 두 손가락으로 확대'
+              : '드래그해서 돌려 봐 · 두 번 누르면 가까이'}
+          </div>
+        )}
+      </header>
+
+      <div className="dock" ref={dockRef}>
+        <div className="views seg glass">
+          {VIEWS.map((v) => (
+            <button
+              key={v.label}
+              className={yaw === v.yaw ? 'on' : ''}
+              onClick={() => {
+                setYaw(v.yaw)
+                setViewNonce((n) => n + 1)
+              }}
+            >
+              {v.label}
+            </button>
+          ))}
         </div>
-      </section>
-
-      <section className="panel">
-        {error && <div className="error">{error}</div>}
-
-        {step.kind === 'paint' && (
-          <>
-            <Bubble>아픈 곳을 캐릭터에 칠해줘. 앞·옆·뒤로 돌려 가면서 칠해도 돼.</Bubble>
-            <div className="field">
-              <span>아픈 쪽</span>
-              <div className="seg">
-                {(['L', 'R'] as Side[]).map((s) => (
-                  <button
-                    key={s}
-                    className={side === s ? 'on' : ''}
-                    onClick={() => {
-                      setSide(s)
-                      setSideTouched(true)
-                    }}
-                  >
-                    {s === 'L' ? '왼쪽' : '오른쪽'}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="field">
-              <span>지금 통증 {pain}/10</span>
-              <input type="range" min={0} max={10} value={pain} onChange={(e) => setPain(Number(e.target.value))} />
-            </label>
-            <input
-              className="text"
-              placeholder="말로 덧붙이기 (선택) 예: 컴퓨터 오래 하면 더 땡겨"
-              value={text}
-              maxLength={500}
-              onChange={(e) => setText(e.target.value)}
-            />
-            <button className="primary" disabled={!hasUsual || busy} onClick={start}>
-              {busy ? '살펴보는 중…' : hasUsual ? '쭉쌤, 봐 줘' : '먼저 아픈 곳을 칠해줘'}
-            </button>
-          </>
-        )}
-
-        {(step.kind === 'test' || step.kind === 'testPaint') && step.a.nextTest && (
-          <>
-            <Candidates items={step.a.candidates.map((c) => ({ id: c.muscleId, name: c.name, share: c.share }))} />
-            <Bubble>
-              <b>확인 동작 {step.a.tests.length + 1}: {step.a.nextTest.name}</b>
-              <br />
-              {step.a.nextTest.guide}
-              <br />
-              캐릭터처럼 천천히 따라 해 봐.
-            </Bubble>
-            {step.kind === 'test' ? (
-              <div className="choices">
-                <button
-                  onClick={() => {
-                    setMode('paint')
-                    setStep({ kind: 'testPaint', a: step.a })
-                  }}
-                  disabled={busy}
-                >
-                  당기는 곳 있어
-                </button>
-                <button onClick={() => answer(step.a, 'NONE')} disabled={busy}>
-                  아무 느낌 없어
-                </button>
-                <button className="warn" onClick={() => answer(step.a, 'HURT')} disabled={busy}>
-                  아파서 못 하겠어
-                </button>
-                <button className="link" onClick={() => skip(step.a)} disabled={busy}>
-                  바로 스트레칭 할래
-                </button>
-              </div>
-            ) : (
-              <div className="choices">
-                <button className="primary" disabled={!hasFelt || busy} onClick={() => answer(step.a, 'FELT')}>
-                  {hasFelt ? '다 칠했어' : '당긴 곳을 칠해줘'}
-                </button>
-                <button
-                  onClick={() => {
-                    ch.current?.clear('felt')
-                    setMode('rotate')
-                    setStep({ kind: 'test', a: step.a })
-                  }}
-                >
-                  뒤로
-                </button>
-              </div>
-            )}
-          </>
-        )}
-
-        {step.kind === 'flagged' && (
-          <>
-            <div className="alert">
-              <b>지금은 스트레칭보다 진료가 먼저예요.</b>
-              <p>
-                저림, 마비, 다친 뒤 생긴 통증 같은 신호는 근육 문제가 아닐 수 있어요. 스트레칭을 권하지 않고, 병원에서
-                확인받기를 권해요.
+        <section className={`sheet${sheetOpen ? ' open' : ''}`}>
+          <button className="grip" onClick={toggleSheet} aria-expanded={sheetOpen}>
+            <i />
+            <span className="title">{title}</span>
+            <span className="more">{sheetOpen ? '접기' : '펼치기'}</span>
+          </button>
+          {sheetOpen && (
+            <div className="body">
+              {body}
+              <p className="foot">
+                진단이 아니에요. 근육 데이터는 일반 해부학 지식으로 만든 샘플이고 전문가 검수 전이에요. 저림·마비·다친 뒤
+                통증은 병원 먼저.
               </p>
-              {step.reason && <p className="muted">감지한 표현: {step.reason}</p>}
             </div>
-            <button className="primary" onClick={reset}>
-              처음으로
-            </button>
-          </>
-        )}
-
-        {step.kind === 'result' && <Result c={step.c} onStart={() => setStep({ kind: 'routine', c: step.c, side: step.side, index: 0 })} onReset={reset} />}
-
-        {step.kind === 'routine' && (
-          <Player
-            key={step.index}
-            c={step.c}
-            index={step.index}
-            onNext={() =>
-              step.index + 1 < step.c.routine.length
-                ? setStep({ ...step, index: step.index + 1 })
-                : setStep({ kind: 'done', c: step.c })
-            }
-            onStop={() => setStep({ kind: 'done', c: step.c })}
-          />
-        )}
-
-        {step.kind === 'done' && (
-          <>
-            <Bubble>수고했어! 오늘은 여기까지. 스트레칭 중에 저리거나 찌릿했다면 쉬고, 계속되면 진료를 받아 봐.</Bubble>
-            <button className="primary" onClick={reset}>
-              처음으로
-            </button>
-          </>
-        )}
-
-        <p className="foot">
-          진단이 아니에요. 근육 데이터는 일반 해부학 지식으로 만든 샘플이고 전문가 검수 전이에요. 저림·마비·다친 뒤 통증은
-          병원 먼저.
-        </p>
-      </section>
+          )}
+          {(error || actions) && (
+            <div className="actions">
+              {error && <div className="error">{error}</div>}
+              {actions}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   )
 }
@@ -363,7 +465,7 @@ function Candidates({ items }: { items: { id: string; name: string; share: numbe
   )
 }
 
-function Result({ c, onStart, onReset }: { c: Conclusion; onStart: () => void; onReset: () => void }) {
+function Result({ c }: { c: Conclusion }) {
   return (
     <>
       {c.unsure || !c.topMuscle ? (
@@ -400,12 +502,6 @@ function Result({ c, onStart, onReset }: { c: Conclusion; onStart: () => void; o
           </p>
         ))}
       </div>
-      <div className="choices">
-        <button className="primary" onClick={onStart} disabled={c.routine.length === 0}>
-          같이 시작하기
-        </button>
-        <button onClick={onReset}>처음으로</button>
-      </div>
     </>
   )
 }
@@ -437,22 +533,21 @@ function Player({ c, index, onNext, onStop }: { c: Conclusion; index: number; on
   return (
     <>
       <div className="player">
-        <div className="pname">
-          {index + 1}/{c.routine.length} · {r.name}
-        </div>
         <div className="timer">{Math.max(left, 0)}</div>
-        <div className="cue">{cue}</div>
-        <div className="muted">
-          세트 {set}/{r.sets} · 지금 푸는 곳: {r.targetMuscleName}
+        <div className="pinfo">
+          <div className="cue">{cue}</div>
+          <div className="muted">
+            세트 {set}/{r.sets} · 지금 푸는 곳: {r.targetMuscleName}
+          </div>
+          <div className="pguide">{r.guide}</div>
         </div>
       </div>
-      <Bubble>{r.guide}</Bubble>
-      <div className="choices">
+      <div className="choices row">
+        <button className="warn" onClick={onStop}>
+          아파서 중단
+        </button>
         <button className="primary" onClick={onNext}>
           {index + 1 < c.routine.length ? '다음 동작' : '마치기'}
-        </button>
-        <button className="warn" onClick={onStop}>
-          아파서 그만할래
         </button>
       </div>
     </>

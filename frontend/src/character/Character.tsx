@@ -40,10 +40,12 @@ interface Props {
   snap?: boolean // 자세를 바로 적용 (스크린샷용)
   onPaint?: () => void
   onReady?: () => void
+  /** 돌리기 상태에서 몸을 두 번 톡톡 누른 곳 (확대용) */
+  onDoubleTap?: (point: THREE.Vector3) => void
   ref?: Ref<CharacterHandle>
 }
 
-export function Character({ pose, side, paintLayer, highlight, snap, onPaint, onReady, ref }: Props) {
+export function Character({ pose, side, paintLayer, highlight, snap, onPaint, onReady, onDoubleTap, ref }: Props) {
   const scene = useModelScene()
 
   // 모델 준비: 몸 메시, 부위, 칠하기용 색 버퍼. 모델이 바뀌지 않으니 한 번만.
@@ -245,14 +247,47 @@ export function Character({ pose, side, paintLayer, highlight, snap, onPaint, on
     }
   }
 
+  // 화면에 닿아 있는 손가락 수. 두 손가락이면 확대하는 중이라 칠하지 않는다.
+  const gl = useThree((st) => st.gl)
+  const touches = useRef(new Set<number>())
+  useEffect(() => {
+    const el = gl.domElement
+    const down = (e: PointerEvent) => {
+      touches.current.add(e.pointerId)
+      if (touches.current.size > 1) painting.current = false
+    }
+    const up = (e: PointerEvent) => touches.current.delete(e.pointerId)
+    el.addEventListener('pointerdown', down, true)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => {
+      el.removeEventListener('pointerdown', down, true)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+  }, [gl])
+  const lastTap = useRef({ t: 0, x: 0, y: 0 })
+
   const onDown = (e: ThreeEvent<PointerEvent>) => {
-    if (!paintLayer || e.object !== mesh) return
+    if (e.object !== mesh) return
+    if (!paintLayer) {
+      const now = performance.now()
+      const t = lastTap.current
+      if (now - t.t < 320 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 30) {
+        lastTap.current = { t: 0, x: 0, y: 0 }
+        onDoubleTap?.(e.point.clone())
+      } else {
+        lastTap.current = { t: now, x: e.clientX, y: e.clientY }
+      }
+      return
+    }
+    if (touches.current.size > 1) return
     e.stopPropagation()
     painting.current = true
     brush(e.point)
   }
   const onMove = (e: ThreeEvent<PointerEvent>) => {
-    if (!painting.current || e.object !== mesh) return
+    if (!painting.current || e.object !== mesh || touches.current.size > 1) return
     e.stopPropagation()
     brush(e.point)
   }
