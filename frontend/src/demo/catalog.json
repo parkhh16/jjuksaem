@@ -1,0 +1,1163 @@
+{
+ "zones": [
+  {
+   "id": "f_neck",
+   "name": "목 앞·옆",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_chest",
+   "name": "가슴",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_frontdelt",
+   "name": "어깨 앞",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_armpit",
+   "name": "겨드랑이",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_bicep",
+   "name": "위팔 앞",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_elbowIn",
+   "name": "팔꿈치 안쪽",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_elbowOut",
+   "name": "팔꿈치 바깥쪽",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_forearm",
+   "name": "아래팔",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_wrist",
+   "name": "손목",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_flank",
+   "name": "옆구리",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_abs",
+   "name": "배",
+   "view": "F",
+   "sided": false
+  },
+  {
+   "id": "f_hipfront",
+   "name": "사타구니·고관절 앞",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_thigh",
+   "name": "허벅지 앞",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_outerThigh",
+   "name": "허벅지 바깥쪽",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_innerThigh",
+   "name": "허벅지 안쪽",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_knee",
+   "name": "무릎 앞",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_kneeIn",
+   "name": "무릎 안쪽",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_kneeOut",
+   "name": "무릎 바깥쪽",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_shin",
+   "name": "정강이",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "f_ankle",
+   "name": "발목 앞",
+   "view": "F",
+   "sided": true
+  },
+  {
+   "id": "b_neck",
+   "name": "뒷목",
+   "view": "B",
+   "sided": false
+  },
+  {
+   "id": "b_neckSide",
+   "name": "목 옆 뒤쪽",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_trap",
+   "name": "어깨 위",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_rearDelt",
+   "name": "어깨 뒤",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_scapIn",
+   "name": "날개뼈 안쪽",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_scap",
+   "name": "날개뼈",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_armpitBack",
+   "name": "겨드랑이 뒤쪽",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_tricep",
+   "name": "위팔 뒤",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_midback",
+   "name": "등 가운데",
+   "view": "B",
+   "sided": false
+  },
+  {
+   "id": "b_lowback",
+   "name": "허리 가운데",
+   "view": "B",
+   "sided": false
+  },
+  {
+   "id": "b_lowSide",
+   "name": "허리 옆",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_glute",
+   "name": "엉덩이",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_hipSide",
+   "name": "골반 옆",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_hamstring",
+   "name": "허벅지 뒤",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_kneeBack",
+   "name": "오금",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_calf",
+   "name": "종아리",
+   "view": "B",
+   "sided": true
+  },
+  {
+   "id": "b_heel",
+   "name": "아킬레스·뒤꿈치",
+   "view": "B",
+   "sided": true
+  }
+ ],
+ "muscles": [
+  {
+   "id": "upperTrap",
+   "name": "상부 승모근",
+   "zones": [
+    {
+     "zoneId": "b_trap",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_neckSide",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_neck",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "neckTilt",
+    "neckFlexDiag"
+   ],
+   "stretchMoves": [
+    "neckTilt",
+    "shrug",
+    "chinTuck"
+   ]
+  },
+  {
+   "id": "levator",
+   "name": "견갑거근",
+   "zones": [
+    {
+     "zoneId": "b_neckSide",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_scapIn",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "b_trap",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "neckFlexDiag"
+   ],
+   "stretchMoves": [
+    "neckFlexDiag",
+    "chinTuck",
+    "shrug"
+   ]
+  },
+  {
+   "id": "neckExt",
+   "name": "목 뒤 근육",
+   "zones": [
+    {
+     "zoneId": "b_neck",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_neckSide",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "chinDown"
+   ],
+   "stretchMoves": [
+    "chinTuck",
+    "chinDown"
+   ]
+  },
+  {
+   "id": "scm",
+   "name": "흉쇄유돌근",
+   "zones": [
+    {
+     "zoneId": "f_neck",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_neckSide",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "lookUpTurn"
+   ],
+   "stretchMoves": [
+    "lookUpTurn",
+    "chinTuck"
+   ]
+  },
+  {
+   "id": "scalene",
+   "name": "사각근",
+   "zones": [
+    {
+     "zoneId": "f_neck",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_chest",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_armpit",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_bicep",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "lookUpTurn",
+    "neckTilt"
+   ],
+   "stretchMoves": [
+    "neckTilt",
+    "lookUpTurn"
+   ]
+  },
+  {
+   "id": "pec",
+   "name": "가슴 근육 (대·소흉근)",
+   "zones": [
+    {
+     "zoneId": "f_chest",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_frontdelt",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_armpit",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "chestOpen",
+    "extRot"
+   ],
+   "stretchMoves": [
+    "chestOpen",
+    "extRot"
+   ]
+  },
+  {
+   "id": "lat",
+   "name": "광배근",
+   "zones": [
+    {
+     "zoneId": "b_armpitBack",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_armpit",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "b_midback",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_flank",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "reachSide",
+    "overheadTri"
+   ],
+   "stretchMoves": [
+    "reachSide",
+    "childPose"
+   ]
+  },
+  {
+   "id": "teres",
+   "name": "대원근",
+   "zones": [
+    {
+     "zoneId": "b_armpitBack",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_rearDelt",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "overheadTri"
+   ],
+   "stretchMoves": [
+    "overheadTri",
+    "reachSide"
+   ]
+  },
+  {
+   "id": "subscap",
+   "name": "견갑하근",
+   "zones": [
+    {
+     "zoneId": "f_armpit",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_rearDelt",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_frontdelt",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "extRot"
+   ],
+   "stretchMoves": [
+    "extRot",
+    "chestOpen"
+   ]
+  },
+  {
+   "id": "infra",
+   "name": "극하근",
+   "zones": [
+    {
+     "zoneId": "b_scap",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_rearDelt",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_frontdelt",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "crossBody",
+    "behindBack"
+   ],
+   "stretchMoves": [
+    "crossBody",
+    "behindBack"
+   ]
+  },
+  {
+   "id": "supra",
+   "name": "극상근",
+   "zones": [
+    {
+     "zoneId": "b_trap",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_rearDelt",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_frontdelt",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "behindBack"
+   ],
+   "stretchMoves": [
+    "behindBack",
+    "crossBody"
+   ]
+  },
+  {
+   "id": "serratus",
+   "name": "전거근",
+   "zones": [
+    {
+     "zoneId": "f_flank",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_armpit",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "b_scap",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "reachSide"
+   ],
+   "stretchMoves": [
+    "reachSide",
+    "chestOpen"
+   ]
+  },
+  {
+   "id": "rhomboid",
+   "name": "능형근",
+   "zones": [
+    {
+     "zoneId": "b_scapIn",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_scap",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "hug"
+   ],
+   "stretchMoves": [
+    "hug",
+    "catCow"
+   ]
+  },
+  {
+   "id": "thorErector",
+   "name": "등 기립근",
+   "zones": [
+    {
+     "zoneId": "b_midback",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_scapIn",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "hug",
+    "forwardBend"
+   ],
+   "stretchMoves": [
+    "catCow",
+    "childPose"
+   ]
+  },
+  {
+   "id": "lumbarErector",
+   "name": "허리 기립근",
+   "zones": [
+    {
+     "zoneId": "b_lowback",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_lowSide",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "forwardBend",
+    "kneeChest"
+   ],
+   "stretchMoves": [
+    "kneeChest",
+    "catCow",
+    "childPose"
+   ]
+  },
+  {
+   "id": "ql",
+   "name": "요방형근",
+   "zones": [
+    {
+     "zoneId": "b_lowSide",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_flank",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "b_glute",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "b_hipSide",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "sideBend"
+   ],
+   "stretchMoves": [
+    "sideBend",
+    "childPose"
+   ]
+  },
+  {
+   "id": "iliopsoas",
+   "name": "장요근",
+   "zones": [
+    {
+     "zoneId": "f_hipfront",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_lowback",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_thigh",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "lunge"
+   ],
+   "stretchMoves": [
+    "lunge",
+    "kneeChest"
+   ]
+  },
+  {
+   "id": "gluteMax",
+   "name": "대둔근",
+   "zones": [
+    {
+     "zoneId": "b_glute",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_lowback",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "kneeChest"
+   ],
+   "stretchMoves": [
+    "kneeChest",
+    "figure4"
+   ]
+  },
+  {
+   "id": "piriformis",
+   "name": "이상근",
+   "zones": [
+    {
+     "zoneId": "b_glute",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_hamstring",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "b_hipSide",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "figure4"
+   ],
+   "stretchMoves": [
+    "figure4",
+    "kneeChest"
+   ]
+  },
+  {
+   "id": "gluteMed",
+   "name": "중둔근",
+   "zones": [
+    {
+     "zoneId": "b_hipSide",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_lowSide",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "b_glute",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "legCross"
+   ],
+   "stretchMoves": [
+    "legCross",
+    "figure4"
+   ]
+  },
+  {
+   "id": "tfl",
+   "name": "장경인대·대퇴근막장근",
+   "zones": [
+    {
+     "zoneId": "f_outerThigh",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_kneeOut",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_hipfront",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "b_hipSide",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_thigh",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "legCross"
+   ],
+   "stretchMoves": [
+    "legCross",
+    "heelButt"
+   ]
+  },
+  {
+   "id": "quad",
+   "name": "대퇴사두근",
+   "zones": [
+    {
+     "zoneId": "f_thigh",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_knee",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "heelButt",
+    "lunge"
+   ],
+   "stretchMoves": [
+    "heelButt",
+    "lunge"
+   ]
+  },
+  {
+   "id": "hamstring",
+   "name": "햄스트링",
+   "zones": [
+    {
+     "zoneId": "b_hamstring",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_kneeBack",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "b_glute",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "forwardBend"
+   ],
+   "stretchMoves": [
+    "forwardBend",
+    "kneeChest"
+   ]
+  },
+  {
+   "id": "adductor",
+   "name": "내전근",
+   "zones": [
+    {
+     "zoneId": "f_innerThigh",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_kneeIn",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_hipfront",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "wideStance"
+   ],
+   "stretchMoves": [
+    "wideStance"
+   ]
+  },
+  {
+   "id": "calf",
+   "name": "종아리 근육",
+   "zones": [
+    {
+     "zoneId": "b_calf",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_kneeBack",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "b_heel",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "wallCalf"
+   ],
+   "stretchMoves": [
+    "wallCalf",
+    "ankleRoll"
+   ]
+  },
+  {
+   "id": "tibAnt",
+   "name": "전경골근",
+   "zones": [
+    {
+     "zoneId": "f_shin",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_ankle",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "toePoint"
+   ],
+   "stretchMoves": [
+    "toePoint",
+    "ankleRoll"
+   ]
+  },
+  {
+   "id": "wristExt",
+   "name": "손목 펴는 근육",
+   "zones": [
+    {
+     "zoneId": "f_elbowOut",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_forearm",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_wrist",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "wristFlex"
+   ],
+   "stretchMoves": [
+    "wristFlex"
+   ]
+  },
+  {
+   "id": "wristFlx",
+   "name": "손목 굽히는 근육",
+   "zones": [
+    {
+     "zoneId": "f_elbowIn",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_forearm",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_wrist",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "wristExtend"
+   ],
+   "stretchMoves": [
+    "wristExtend"
+   ]
+  },
+  {
+   "id": "biceps",
+   "name": "이두근",
+   "zones": [
+    {
+     "zoneId": "f_bicep",
+     "weight": 1
+    },
+    {
+     "zoneId": "f_frontdelt",
+     "weight": 0.6
+    },
+    {
+     "zoneId": "f_elbowIn",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "chestOpen",
+    "behindBack"
+   ],
+   "stretchMoves": [
+    "chestOpen"
+   ]
+  },
+  {
+   "id": "triceps",
+   "name": "삼두근",
+   "zones": [
+    {
+     "zoneId": "b_tricep",
+     "weight": 1
+    },
+    {
+     "zoneId": "b_rearDelt",
+     "weight": 0.6
+    }
+   ],
+   "testMoves": [
+    "overheadTri"
+   ],
+   "stretchMoves": [
+    "overheadTri"
+   ]
+  }
+ ],
+ "moves": [
+  {
+   "id": "neckTilt",
+   "name": "목 옆 기울이기",
+   "testGuide": "아픈 반대쪽으로 귀를 어깨에 붙이듯 고개를 기울여 봐.",
+   "stretchGuide": "반대쪽 손으로 머리를 살며시 당겨. 아픈 쪽 어깨는 아래로.",
+   "animationKey": "tiltAway"
+  },
+  {
+   "id": "neckFlexDiag",
+   "name": "겨드랑이 쳐다보기",
+   "testGuide": "고개를 반대쪽 겨드랑이를 보듯 비스듬히 숙여 봐.",
+   "stretchGuide": "반대쪽 겨드랑이를 보듯 숙이고 손으로 머리를 살며시 눌러.",
+   "animationKey": "lookDown"
+  },
+  {
+   "id": "chinDown",
+   "name": "고개 숙이기",
+   "testGuide": "턱을 가슴 쪽으로 천천히 숙여 봐.",
+   "stretchGuide": "깍지 낀 손을 뒤통수에 얹고 무게로만 숙여.",
+   "animationKey": "headDown"
+  },
+  {
+   "id": "chinTuck",
+   "name": "턱 당기기",
+   "testGuide": null,
+   "stretchGuide": "턱을 뒤로 쏙 밀어 넣었다 풀기를 반복해.",
+   "animationKey": "chinTuck"
+  },
+  {
+   "id": "lookUpTurn",
+   "name": "고개 젖혀 돌리기",
+   "testGuide": "고개를 살짝 젖히고 반대쪽 위를 바라봐.",
+   "stretchGuide": "쇄골을 손으로 누른 채 고개를 젖혀 반대쪽 위를 봐.",
+   "animationKey": "lookUp"
+  },
+  {
+   "id": "shrug",
+   "name": "어깨 으쓱 떨어뜨리기",
+   "testGuide": null,
+   "stretchGuide": "어깨를 귀까지 올렸다가 툭 떨어뜨려.",
+   "animationKey": "shrug"
+  },
+  {
+   "id": "chestOpen",
+   "name": "가슴 열기",
+   "testGuide": "두 팔을 옆으로 벌려 뒤로 젖혀 봐.",
+   "stretchGuide": "문틀에 팔을 대고 몸을 앞으로 내밀어 가슴을 열어.",
+   "animationKey": "chestOpen"
+  },
+  {
+   "id": "reachSide",
+   "name": "팔 뻗어 옆구리 늘리기",
+   "testGuide": "아픈 쪽 팔을 머리 위로 뻗고 반대쪽으로 기울여 봐.",
+   "stretchGuide": "팔을 머리 위로 뻗은 채 반대쪽으로 길게 기울여.",
+   "animationKey": "reachSide"
+  },
+  {
+   "id": "overheadTri",
+   "name": "팔 머리 뒤로 접기",
+   "testGuide": "아픈 쪽 팔을 머리 뒤로 올려 손이 등에 닿게 접어 봐.",
+   "stretchGuide": "반대 손으로 팔꿈치를 머리 쪽으로 살며시 눌러.",
+   "animationKey": "overhead"
+  },
+  {
+   "id": "extRot",
+   "name": "팔 바깥으로 돌리기",
+   "testGuide": "팔꿈치를 옆구리에 붙이고 손을 바깥으로 벌려 봐.",
+   "stretchGuide": "문틀에 손을 대고 몸을 반대로 돌려 어깨 앞을 열어.",
+   "animationKey": "extRot"
+  },
+  {
+   "id": "crossBody",
+   "name": "팔 가로질러 당기기",
+   "testGuide": "아픈 쪽 팔을 가슴 앞으로 가로질러 반대 손으로 당겨 봐.",
+   "stretchGuide": "팔을 가슴 앞으로 가로질러 반대 팔로 감아 당겨.",
+   "animationKey": "crossBody"
+  },
+  {
+   "id": "behindBack",
+   "name": "팔 등 뒤로 돌리기",
+   "testGuide": "아픈 쪽 손등을 허리 뒤에 대고 위로 올려 봐.",
+   "stretchGuide": "손등을 허리 뒤에 대고 반대 손으로 손목을 살며시 당겨.",
+   "animationKey": "behindBack"
+  },
+  {
+   "id": "hug",
+   "name": "나를 안아주기",
+   "testGuide": "두 팔로 나를 꼭 안고 등을 둥글게 말아 봐.",
+   "stretchGuide": "양팔로 나를 안고 등을 뒤로 둥글게 밀어내.",
+   "animationKey": "hug"
+  },
+  {
+   "id": "catCow",
+   "name": "고양이 자세",
+   "testGuide": null,
+   "stretchGuide": "네 발로 엎드려 등을 둥글게 말았다가 천천히 펴.",
+   "animationKey": "catCow"
+  },
+  {
+   "id": "childPose",
+   "name": "아기 자세",
+   "testGuide": null,
+   "stretchGuide": "무릎 꿇고 엉덩이를 뒤꿈치에 붙인 채 팔을 앞으로 길게 뻗어.",
+   "animationKey": "bendFwd"
+  },
+  {
+   "id": "forwardBend",
+   "name": "앞으로 숙이기",
+   "testGuide": "무릎을 편 채 상체를 천천히 앞으로 숙여 봐.",
+   "stretchGuide": "무릎을 편 채 숙여서 손을 정강이에 대고 버텨.",
+   "animationKey": "bendFwd"
+  },
+  {
+   "id": "sideBend",
+   "name": "옆으로 기울이기",
+   "testGuide": "허리를 아픈 반대쪽으로 천천히 기울여 봐.",
+   "stretchGuide": "양손을 머리 위로 깍지 끼고 반대쪽으로 길게 기울여.",
+   "animationKey": "sideBend"
+  },
+  {
+   "id": "kneeChest",
+   "name": "무릎 가슴으로 당기기",
+   "testGuide": "누워서 아픈 쪽 무릎을 가슴으로 당겨 봐.",
+   "stretchGuide": "누워서 무릎을 두 손으로 감싸 가슴 쪽으로 당겨.",
+   "animationKey": "kneeHug"
+  },
+  {
+   "id": "figure4",
+   "name": "4자 다리",
+   "testGuide": "누워서 아픈 쪽 발목을 반대 무릎에 올리고 당겨 봐.",
+   "stretchGuide": "4자로 다리를 걸고 아래 다리를 가슴 쪽으로 당겨.",
+   "animationKey": "kneeHug"
+  },
+  {
+   "id": "lunge",
+   "name": "런지로 고관절 앞 늘리기",
+   "testGuide": "아픈 쪽 무릎을 바닥에 대고 반대 발을 앞으로 내딛어 골반을 밀어 봐.",
+   "stretchGuide": "한쪽 무릎을 대고 골반을 앞으로 천천히 밀어.",
+   "animationKey": "lunge"
+  },
+  {
+   "id": "heelButt",
+   "name": "발 엉덩이로 당기기",
+   "testGuide": "서서 아픈 쪽 발을 손으로 잡고 엉덩이 쪽으로 당겨 봐.",
+   "stretchGuide": "발을 잡고 엉덩이 쪽으로 당겨. 무릎은 아래를 향하게.",
+   "animationKey": "legBack"
+  },
+  {
+   "id": "legCross",
+   "name": "다리 꼬고 옆으로 기울이기",
+   "testGuide": "아픈 쪽 다리를 반대 다리 뒤로 꼬고 골반을 옆으로 밀어 봐.",
+   "stretchGuide": "다리를 뒤로 꼬고 골반을 바깥으로 밀어 옆선을 늘려.",
+   "animationKey": "legCross"
+  },
+  {
+   "id": "wideStance",
+   "name": "옆 런지",
+   "testGuide": "다리를 넓게 벌리고 반대쪽 무릎을 굽혀 몸을 옮겨 봐.",
+   "stretchGuide": "다리를 넓게 벌리고 한쪽으로 천천히 앉아.",
+   "animationKey": "wideStance"
+  },
+  {
+   "id": "wallCalf",
+   "name": "벽 밀고 종아리 늘리기",
+   "testGuide": "벽을 밀고 아픈 쪽 다리를 뒤로 빼서 뒤꿈치를 눌러 봐.",
+   "stretchGuide": "벽을 밀고 뒤 다리 뒤꿈치를 바닥에 꾹 눌러.",
+   "animationKey": "lean"
+  },
+  {
+   "id": "toePoint",
+   "name": "발등 펴기",
+   "testGuide": "앉아서 발끝을 아래로 쭉 펴 봐.",
+   "stretchGuide": "무릎 꿇고 앉아 발등을 바닥에 붙인 채 버텨.",
+   "animationKey": "toePoint"
+  },
+  {
+   "id": "ankleRoll",
+   "name": "발목 돌리기",
+   "testGuide": null,
+   "stretchGuide": "발목을 천천히 크게 원 그리기.",
+   "animationKey": "ankleRoll"
+  },
+  {
+   "id": "wristFlex",
+   "name": "손목 아래로 굽히기",
+   "testGuide": "팔을 앞으로 펴고 손목을 아래로 굽혀 봐.",
+   "stretchGuide": "팔을 펴고 손등을 반대 손으로 살며시 눌러.",
+   "animationKey": "wristFlex"
+  },
+  {
+   "id": "wristExtend",
+   "name": "손목 위로 젖히기",
+   "testGuide": "팔을 앞으로 펴고 손가락을 위로 젖혀 봐.",
+   "stretchGuide": "팔을 펴고 손가락을 몸 쪽으로 살며시 당겨.",
+   "animationKey": "wristFlex"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-// prototype/kb.js → backend 카탈로그 시드 SQL + 테스트용 JSON
+// prototype/kb.js → backend 카탈로그 시드 SQL + 테스트용 JSON + 체험판 카탈로그 JSON
 // 실행: node tools/gen-catalog.mjs
 // 좌표(dx, y, rx, ry, s)는 화면 데이터라 서버로 옮기지 않는다.
 import fs from 'node:fs';
@@ -53,4 +53,17 @@ const json = {
 const jsonPath = path.join(root, 'backend/src/test/resources/catalog.json');
 fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
 fs.writeFileSync(jsonPath, JSON.stringify(json, null, 2));
+// 체험판(frontend demo 모드)이 쓰는 카탈로그. GET /api/v1/catalog 응답과 같은 모양.
+const demo = {
+  zones: Object.entries(ZONES).map(([id, z]) => ({ id, name: z.n, view: z.v.toUpperCase(), sided: !!z.dx })),
+  muscles: Object.entries(MUSCLES).map(([id, m]) => ({
+    id, name: m.n, zones: m.z.map((z, i) => ({ zoneId: z, weight: i === 0 ? 1.0 : 0.6 })), testMoves: m.t, stretchMoves: m.s,
+  })),
+  moves: Object.entries(MOVES).map(([id, m]) => ({
+    id, name: m[0], testGuide: m[1] || null, stretchGuide: m[2] || null, animationKey: m[3] || null,
+  })),
+};
+const demoPath = path.join(root, 'frontend/src/demo/catalog.json');
+fs.mkdirSync(path.dirname(demoPath), { recursive: true });
+fs.writeFileSync(demoPath, JSON.stringify(demo, null, 1) + '\n');
 console.log(`zones ${Object.keys(ZONES).length}, muscles ${Object.keys(MUSCLES).length}, moves ${Object.keys(MOVES).length}, muscle_zone ${mz.length}, muscle_move ${mm.length}`);
