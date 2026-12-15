@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - name: 타입 검사와 빌드
         run: npm run build
+      - name: 체험판 빌드 (서버 없이 도는 판)
+        run: npm run build:demo
 
   e2e:
     # 실제 백엔드(PostgreSQL)와 프론트를 띄우고 헤드리스 크롬으로 화면 흐름을 확인한다
@@ -64,11 +66,20 @@ jobs:
           npm ci
           nohup npx vite --port 5173 --strictPort > ../frontend.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:5173 > /dev/null && break; sleep 2; done
+      - name: 체험판 규칙이 백엔드와 같은지 비교
+        run: node frontend/tests/parity_test.mjs
       - name: 화면 흐름 테스트
         run: |
           pip install playwright pillow
           python -m playwright install --with-deps chromium
           python frontend/tests/e2e_test.py
+      - name: 체험판 화면 흐름 테스트 (백엔드 없이, 하위 경로에 올려서)
+        run: |
+          (cd frontend && npm run build:demo)
+          mkdir -p /tmp/demo && cp -r frontend/dist-demo /tmp/demo/sub
+          (cd /tmp/demo && nohup python -m http.server 8099 > /dev/null 2>&1 &)
+          sleep 1
+          BASE=http://localhost:8099/sub/ python frontend/tests/e2e_test.py
       - name: 실패 시 로그와 스크린샷 보관
         if: failure()
         uses: actions/upload-artifact@v4

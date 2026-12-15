@@ -74,7 +74,8 @@ com.jjuksaem
 | 서비스 | Mockito | 주요 흐름 |
 | 저장소·API | `@SpringBootTest` + MockMvc + embedded PostgreSQL (`PostgresTestBase` 상속) | 주요 API |
 | 결제 멱등성 | 같은 요청 동시 2회 → 결제 1건 | v0.8 필수 |
-| 화면 흐름 | 실제 백엔드 + 헤드리스 크롬, 칠하기는 실제 포인터 드래그 (`frontend/tests/e2e_test.py`) | 필수 (v0.3~) |
+| 화면 흐름 | 실제 백엔드 + 헤드리스 크롬, 칠하기는 실제 포인터 드래그 (`frontend/tests/e2e_test.py`). 체험판 빌드에도 같은 테스트를 돌린다 | 필수 (v0.3~) |
+| 체험판 규칙 비교 | 같은 입력을 백엔드와 `frontend/src/demo/`에 보내 응답 전체를 비교 (`frontend/tests/parity_test.mjs`) | 규칙·카탈로그를 바꿀 때 필수 |
 | 카탈로그 일치 | `prototype/kb.js` → `node tools/gen-catalog.mjs` → 시드 SQL·테스트 JSON. CI가 다시 생성해서 차이가 있으면 실패 | 필수 |
 
 테스트 이름은 한글로 상황과 기대 결과를 쓴다. 예: `겨드랑이_뒤쪽만_칠하면_광배근이_1위다()`

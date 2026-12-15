@@ -92,11 +92,20 @@ cd frontend && npm install && npm run dev
 pip install playwright pillow
 python3 frontend/tests/e2e_test.py
 
+# 체험판: 서버 없이 브라우저 안에서 같은 규칙으로 판단 (결과는 저장되지 않음)
+cd frontend && npm run dev:demo           # 개발 서버
+cd frontend && npm run build:demo         # dist-demo/ 에 정적 파일
+
+# 체험판 규칙이 백엔드와 같은지 비교 (백엔드 실행 후, Node 22.18 이상)
+node frontend/tests/parity_test.mjs
+
 # 캐릭터 모델 다시 만들기 (Blender 4.x 필요)
 blender -b -P tools/model/build_model.py
 ```
 
 API 흐름은 [docs/api/README.md](docs/api/README.md)에 있습니다.
+
+체험판은 화면 확인용입니다. 백엔드 규칙 엔진을 TypeScript로 옮긴 사본(`frontend/src/demo/`)으로 답하며, 비교 테스트로 백엔드와 같은 답을 내는지 확인합니다.
 
 ## 현재 한계
 

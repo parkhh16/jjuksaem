@@ -72,11 +72,15 @@ CHROME=/usr/bin/google-chrome python3 frontend/tests/e2e_test.py   # SHOTS=1 이
 
 # 자세·부위 확인용 화면: http://localhost:5173/?debug&key=overhead&side=L&yaw=0  (map 을 붙이면 부위 지도, live=idle,overhead 면 자세가 바뀌는 움직임)
 
+# 체험판 (서버 없이 도는 판): npm run dev:demo / npm run build:demo → dist-demo/
+# 체험판 규칙 비교 (백엔드 실행 후): node frontend/tests/parity_test.mjs
+
 # 캐릭터 모델 다시 만들기
 blender -b -P tools/model/build_model.py
 ```
 
 - 규칙 엔진: `backend/src/main/java/com/jjuksaem/engine/` (스프링 의존 없음). 규칙을 바꾸면 `InferenceEngine.VERSION`을 올린다.
+- 체험판 규칙 사본: `frontend/src/demo/` (`engine.ts`, `server.ts`). 백엔드 규칙이나 응답 모양을 바꾸면 이것도 같이 고치고 `node frontend/tests/parity_test.mjs`로 확인한다. 카탈로그 JSON은 `node tools/gen-catalog.mjs`가 같이 만든다.
 - 캐릭터: `frontend/src/character/` — `zones.ts`(정점 → 부위), `poses.ts`(동작 자세 데이터), `rig.ts`(자세 적용), `Character.tsx`(칠하기).
 - 이 작업 환경에서 Docker Hub 이미지는 받을 수 없다. `dockerd`는 띄울 수 있지만 이미지 pull이 막혀 있다.
 - 로컬 PostgreSQL 없이 백엔드를 띄우려면: 컨테이너에 PostgreSQL 16이 설치돼 있으니 `initdb`·`pg_ctl`로 띄우고 jjuksaem 사용자·DB를 만든다.
@@ -88,6 +92,12 @@ blender -b -P tools/model/build_model.py
 - 아티팩트 slug: `8f9a51b7-811f-4d1e-aa52-bd4be35129f4` (파일: `index.html`, `kb.js`)
 - 프로토타입을 고치면 같은 slug로 다시 게시한다. 새 아티팩트를 만들지 않는다.
 - 레포의 `prototype/`과 게시된 파일이 같아야 한다.
+
+## 체험판 공개 페이지
+
+- 사용자가 폰으로 v0.3 이후 화면을 만져 보는 페이지: claude.ai 아티팩트 `https://claude.ai/artifact/GHeCnQ65skakZ6nnvFSxaK`
+- 아티팩트 slug: `7bcbe850-5761-4461-be85-7a64e3c013f0`. `frontend/dist-demo/`의 파일을 올린다. 단 `models/jjuksaem.glb`는 빼고 `models/jjuksaem.json`을 올린다 (아티팩트는 .glb를 내주지 않음).
+- 화면을 고치면 `npm run build:demo` 후 같은 slug로 다시 게시한다 (mode replace: 해시가 바뀐 옛 js·css가 남지 않게).
 
 ## Git
 
