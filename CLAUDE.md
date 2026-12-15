@@ -16,7 +16,8 @@
 ## 현재 상태
 
 - v0.1 웹 프로토타입 완료 (`prototype/`). 데이터는 `prototype/kb.js`.
-- 다음 작업: **v0.2 백엔드 기초 + 규칙 엔진**. 완료 기준은 `docs/PLAN.md` 5장.
+- v0.2 백엔드 기초 + 규칙 엔진: `feat/v0.2-engine` 브랜치, PR로 리뷰 중. 병합되면 이 줄을 "완료"로 고친다.
+- 다음 작업: **v0.3 LLM 문장 구조화 + 루틴 상태 머신**. 완료 기준은 `docs/PLAN.md` 5장.
 
 ## 절대 지킬 것
 
@@ -49,7 +50,20 @@ pip install playwright
 CHROME=/usr/bin/google-chrome python3 prototype/tests/e2e_test.py
 ```
 
-백엔드 실행·테스트 방법은 v0.2에서 추가한다.
+```bash
+# 백엔드 테스트 (embedded PostgreSQL이 자동으로 뜸, Docker 불필요)
+cd backend && ./gradlew test
+
+# 백엔드 실행 (로컬 PostgreSQL 필요: backend/compose.yaml)
+cd backend && docker compose up -d && ./gradlew bootRun
+# Swagger: http://localhost:8080/swagger-ui.html
+
+# 카탈로그 데이터를 바꿨으면 (prototype/kb.js 수정 후)
+node tools/gen-catalog.mjs
+```
+
+- 규칙 엔진: `backend/src/main/java/com/jjuksaem/engine/` (스프링 의존 없음). 규칙을 바꾸면 `InferenceEngine.VERSION`을 올린다.
+- 이 작업 환경에서 Docker Hub 이미지는 받을 수 없다. `dockerd`는 띄울 수 있지만 이미지 pull이 막혀 있다.
 
 ## 프로토타입 공개 페이지
 
@@ -58,14 +72,10 @@ CHROME=/usr/bin/google-chrome python3 prototype/tests/e2e_test.py
 - 프로토타입을 고치면 같은 slug로 다시 게시한다. 새 아티팩트를 만들지 않는다.
 - 레포의 `prototype/`과 게시된 파일이 같아야 한다.
 
-## v0.2 시작할 때
+## Git
 
-1. `docs/ERD.md`의 API 4개와 테이블 7개를 기준으로 시작한다.
-2. 카탈로그 데이터는 `prototype/kb.js`를 변환해서 적재한다 (좌표 필드는 제외, 프론트 데이터로 남김).
-3. 엔진 테스트 시나리오는 프로토타입에서 확인한 결과를 기대값으로 쓴다.
-   - 오른쪽 겨드랑이 뒤·겨드랑이 → 광배근 1위
-   - 오른쪽 허벅지 바깥쪽·골반 옆·무릎 바깥쪽 → 장경인대·대퇴근막장근 1위
-   - 왼쪽 목 옆·날개뼈 안쪽 + 확인 동작 2회 모두 "느낌 없음" → 1위 비율 35% 미만이면 "A 또는 B" 결론
+- 작업은 `feat/...` 브랜치에서 하고 PR로 main에 병합한다. main에 바로 push하지 않는다.
+- PR 설명에 `docs/PLAN.md`의 해당 버전 완료 기준을 체크리스트로 붙인다.
 
 ## 환경 메모
 

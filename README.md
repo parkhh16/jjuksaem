@@ -4,7 +4,7 @@
 
 아픈 곳을 채팅으로 말하거나 캐릭터에 직접 칠하면, 원인이 될 수 있는 근육을 추정해서 맞춤 스트레칭을 안내하는 서비스입니다.
 
-현재는 **v0.1 웹 프로토타입** 단계입니다. 아이디어가 실제로 쓸 만한지 확인하려고 화면과 추정 흐름을 먼저 만들었고, 다음 단계에서 Spring Boot 백엔드로 옮길 예정입니다.
+v0.1 웹 프로토타입으로 화면과 추정 흐름을 먼저 확인했고, v0.2에서 추정 규칙을 Spring Boot 백엔드로 옮기고 있습니다.
 
 ---
 
@@ -70,19 +70,25 @@
 
 ## 실행
 
-빌드 없이 브라우저에서 바로 열 수 있습니다.
-
 ```bash
-cd prototype
-python3 -m http.server 8000
-# http://localhost:8000 접속
+# 프로토타입 (빌드 없음)
+cd prototype && python3 -m http.server 8000
+
+# 백엔드 테스트 (실제 PostgreSQL 16을 자동으로 띄움, Docker 불필요)
+cd backend && ./gradlew test
+
+# 백엔드 실행
+cd backend && docker compose up -d && ./gradlew bootRun
+# API 문서: http://localhost:8080/swagger-ui.html
 ```
+
+API 흐름은 [docs/api/README.md](docs/api/README.md)에 있습니다.
 
 ## 현재 한계
 
 - 채팅은 키워드 기반이라 정해진 표현만 알아듣습니다.
 - 캐릭터가 2D라서 옆모습에서는 겨드랑이나 팔 안쪽을 칠할 수 없습니다.
-- 사용자 기록이 저장되지 않습니다.
+- 회원 기능이 없어 평가 기록을 사용자별로 모아 볼 수 없습니다.
 - 근육 데이터가 검수되지 않았습니다.
 
 ## 계획
@@ -90,7 +96,7 @@ python3 -m http.server 8000
 | 단계 | 내용 |
 |---|---|
 | v0.1 | 웹 프로토타입 (현재) |
-| v0.2 | Spring Boot 백엔드: 부위·근육·동작 테이블, 추정 엔진 API, JUnit·Testcontainers 테스트 |
+| v0.2 | Spring Boot 백엔드: 부위·근육·동작 테이블, 추정 엔진 API, 단위·통합 테스트, CI |
 | v0.3 | Spring AI: 채팅 문장을 부위·좌우·위험 신호로 구조화, 실패 시 키워드 방식으로 대체 |
 | v0.4 | RAG: 스트레칭 가이드 문서를 근거로 추천 이유 설명 |
 | v0.5 | 통증 기록과 동작별 효과 통계 |

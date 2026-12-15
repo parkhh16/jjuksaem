@@ -1,0 +1,10 @@
+# 로컬 개발용 PostgreSQL. 실행: docker compose up -d (backend 폴더에서)
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: jjuksaem
+      POSTGRES_USER: jjuksaem
+      POSTGRES_PASSWORD: jjuksaem
+    ports:
+      - "5432:5432"

@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: jjuksaem
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/jjuksaem}
+    username: ${DB_USERNAME:jjuksaem}
+    password: ${DB_PASSWORD:jjuksaem}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
