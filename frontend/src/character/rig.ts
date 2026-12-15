@@ -3,6 +3,8 @@ import type { PoseDef } from './poses'
 
 const DEG = Math.PI / 180
 const FOOT_BONES = ['foot_l', 'foot_r', 'ball_l', 'ball_r']
+const X_AXIS = new THREE.Vector3(1, 0, 0)
+const BREATH_Q = new THREE.Quaternion()
 
 /** 거울(좌우) 반사한 회전: (x, y, z, w) → (x, -y, -z, w) */
 function mirrorQ(q: THREE.Quaternion) {
@@ -20,6 +22,8 @@ export class Rig {
   private restLocal = new Map<string, THREE.Quaternion>()
   private parentRestWorld = new Map<string, THREE.Quaternion>()
   private target = new Map<string, THREE.Quaternion>()
+  /** 목표를 따라가는 현재 자세. 숨 쉬는 움직임은 여기에 쌓지 않고 그릴 때만 얹는다. */
+  private current = new Map<string, THREE.Quaternion>()
   private restGround = 0
   private baseY: number
   private time = 0
@@ -36,6 +40,7 @@ export class Rig {
         this.restLocal.set(b.name, b.quaternion.clone())
         this.parentRestWorld.set(b.name, b.parent ? b.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion())
         this.target.set(b.name, b.quaternion.clone())
+        this.current.set(b.name, b.quaternion.clone())
       }
     })
     this.restGround = this.lowestFoot()
@@ -65,7 +70,10 @@ export class Rig {
 
   /** 목표 자세로 바로 바꾼다 (테스트, 스크린샷용) */
   snap() {
-    for (const [name, q] of this.target) this.bones.get(name)!.quaternion.copy(q)
+    for (const [name, q] of this.target) {
+      this.current.get(name)!.copy(q)
+      this.bones.get(name)!.quaternion.copy(q)
+    }
     this.ground()
   }
 
@@ -73,11 +81,15 @@ export class Rig {
   update(dt: number, speed = 4, breathe = true) {
     this.time += dt
     const k = 1 - Math.exp(-speed * dt)
-    for (const [name, q] of this.target) this.bones.get(name)!.quaternion.slerp(q, k)
+    for (const [name, q] of this.target) {
+      const cur = this.current.get(name)!.slerp(q, k)
+      this.bones.get(name)!.quaternion.copy(cur)
+    }
     if (breathe) {
+      // 가슴이 ±0.7도 정도 오르내린다. 매 프레임 현재 자세 위에 새로 얹으므로 쌓이지 않는다.
       const s = Math.sin(this.time * 1.6) * 0.012
       const spine = this.bones.get('spine_03')
-      if (spine) spine.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), s))
+      if (spine) spine.quaternion.multiply(BREATH_Q.setFromAxisAngle(X_AXIS, s))
     }
     this.ground()
   }
